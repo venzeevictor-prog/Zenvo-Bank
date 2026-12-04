@@ -7,36 +7,12 @@ let srv;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
-test('registration: country sets default currency, account is test-flagged and pending until email verified', async () => {
+test('public customer registration and email verification are disabled', async () => {
   const c = new Client(srv.base);
-  const email = `${uid()}@test.zenvobank.local`;
-  const r = await c.post('/api/v1/auth/register', { email, password: PASSWORD, fullName: 'Kofi Mensah', countryCode: 'gh' });
-  assert.equal(r.status, 201);
-  assert.equal(r.body.user.display_currency, 'GHS');
-  assert.equal(r.body.account.currency, 'GHS');
-  assert.match(r.body.account.public_identifier, /^ZB\d{10}$/);
-  assert.equal(r.body.account.status, 'pending');
-  assert.ok(!JSON.stringify(r.body).includes('password'));
-  const row = (await query('SELECT is_test, password_hash FROM customer_accounts a JOIN users u ON u.id = a.user_id WHERE a.id = $1', [r.body.account.id])).rows[0];
-  assert.equal(row.is_test, true);
-  assert.match(row.password_hash, /^\$argon2id\$/);
-  await c.post('/api/v1/auth/login', { email, password: PASSWORD });
-  assert.equal((await c.get('/api/v1/accounts')).body.accounts[0].status, 'pending');
-  const v = await c.post('/api/v1/auth/verify-email', { token: r.body.devVerificationToken });
-  assert.equal(v.status, 200);
-  assert.equal((await c.get('/api/v1/accounts')).body.accounts[0].status, 'active');
-  assert.equal((await c.post('/api/v1/auth/verify-email', { token: r.body.devVerificationToken })).status, 422, 'token is single-use');
-});
-
-test('registration: unsupported country, duplicate email, weak password, bad input', async () => {
-  const c = new Client(srv.base);
-  const base = { email: `${uid()}@test.zenvobank.local`, password: PASSWORD, fullName: 'Test User' };
-  assert.equal((await c.post('/api/v1/auth/register', { ...base, countryCode: 'DE' })).body.error.code, 'country_not_supported');
-  assert.equal((await c.post('/api/v1/auth/register', { ...base, countryCode: 'ZZ' })).body.error.code, 'unknown_country');
-  assert.equal((await c.post('/api/v1/auth/register', { ...base, countryCode: 'NG', password: 'short' })).status, 422);
-  assert.equal((await c.post('/api/v1/auth/register', { ...base, email: 'nope', countryCode: 'NG' })).status, 422);
-  assert.equal((await c.post('/api/v1/auth/register', { ...base, countryCode: 'NG' })).status, 201);
-  assert.equal((await c.post('/api/v1/auth/register', { ...base, email: base.email.toUpperCase(), countryCode: 'NG' })).status, 409);
+  const payload = { email: `${uid()}@test.zenvobank.local`, password: PASSWORD,
+    fullName: 'Public Signup Attempt', countryCode: 'NG' };
+  assert.equal((await c.post('/api/v1/auth/register', payload)).status, 404);
+  assert.equal((await c.post('/api/v1/auth/verify-email', { token: 'not-a-real-token-12345' })).status, 404);
 });
 
 test('countries endpoint lists only onboarding-enabled countries with their default currency', async () => {
