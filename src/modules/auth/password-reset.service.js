@@ -3,7 +3,7 @@ import argon2 from 'argon2';
 import { audit } from '../../services/audit.js';
 import { sendMail } from '../../services/mailer.js';
 import { config } from '../../config/index.js';
-import { unauthorized, unprocessable } from '../../utils/errors.js';
+import { badRequest, unauthorized } from '../../utils/errors.js';
 import { hashToken, newToken } from '../../middleware/auth.js';
 import { hashSecret } from './auth.service.js';
 
@@ -23,14 +23,14 @@ export async function requestPasswordReset(email, ip) {
       [rows[0].id]);
     await client.query(
       `INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
-       VALUES ($1, $2, now() + interval '1 hour')`,
+       VALUES ($1, $2, now() + interval '30 minutes')`,
       [rows[0].id, hashToken(token)]);
     await audit(client, { actorType: 'customer', actorId: rows[0].id,
       action: 'customer.password_reset_requested', entityType: 'user', entityId: rows[0].id, ip });
     return { email: rows[0].email, token };
   });
   if (result) await sendMail({ to: result.email, template: 'password-reset' });
-  return { requested: true, message: 'If the email matches an active account, reset instructions will be sent.', ...(result && config.exposeDevTokens ? { devResetToken: result.token } : {}) };
+  return { requested: true, message: 'If an account exists for that email, password reset instructions will be sent.', ...(result && config.exposeDevTokens ? { devResetToken: result.token } : {}) };
 }
 
 export async function resetPassword(token, password, ip) {
@@ -39,7 +39,7 @@ export async function resetPassword(token, password, ip) {
       `SELECT id, user_id FROM password_reset_tokens
         WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
         FOR UPDATE`, [hashToken(token)]);
-    if (!rows[0]) throw unprocessable('invalid_reset_token', 'Password reset link is invalid or expired');
+    if (!rows[0]) throw badRequest('invalid_reset_token', 'Password reset link is invalid or expired');
     const tokenRow = rows[0];
     const passwordHash = await hashSecret(password);
     await client.query(
