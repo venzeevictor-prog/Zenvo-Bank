@@ -34,7 +34,8 @@ export function createApp() {
     catch { res.status(503).json({ status: 'unavailable' }); }
   });
 
-  app.use('/api/v1/webhooks', paymentWebhooksRouter); // Public endpoint; authenticity is enforced by provider signature.\n  app.use('/api/v1', publicRouter);
+  app.use('/api/v1/webhooks', paymentWebhooksRouter); // Public endpoint; authenticity is enforced by provider signature.
+  app.use('/api/v1', publicRouter);
   app.use('/api/v1/auth', customerAuthRouter);
   app.use('/api/v1/admin/auth', staffAuthRouter);
   app.use('/api/v1/transfers', transfersRouter);
