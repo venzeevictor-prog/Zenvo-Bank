@@ -20,7 +20,8 @@ This repository contains a backend foundation and a connected web console. It is
 | Staff web UI: customer lookup, adjustment requests/approvals, ledger integrity | Initial UI implemented and connected to API |
 | Internal beneficiary management | Implemented |
 | International transfers, FX quotes, provider adapters, provider webhooks | Not implemented |
-| Password reset/change, session listing and remote revocation | Implemented; production email delivery still needs a provider |\n| KYC workflow/provider and phone verification | Not implemented |
+| Password reset/change, session listing and remote revocation | Implemented; production email delivery still needs a provider |
+| KYC workflow/provider and phone verification | Not implemented |
 | Live support chat, real-time notifications, email/SMS delivery | Not implemented |
 | Provider/bank reconciliation, transfer limits, velocity controls, sanctions screening | Not implemented |
 | Production deployment and live payment-provider verification | Not tested/deployed |
