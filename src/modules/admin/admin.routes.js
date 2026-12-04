@@ -81,7 +81,7 @@ adminRouter.post('/customers/:id/accounts', requirePermission('customers.create'
 adminRouter.post('/staff', async (req, res) => {
   if (!req.staff.roleCodes.has('super_admin')) throw forbidden('Only the Super Admin can create administrators');
   const input = z.object({
-    email: z.email().trim().transform(v => v.toLowerCase()).max(254), fullName: z.string().trim().min(2).max(120),
+    email: z.email().trim().max(254).transform(v => v.toLowerCase()), fullName: z.string().trim().min(2).max(120),
     password: z.string().min(14).max(128),
     role: z.enum(['operations_admin','accountant','accounting_approver','support_agent','support_supervisor','compliance_officer','fraud_analyst','auditor'])
   }).parse(req.body);
