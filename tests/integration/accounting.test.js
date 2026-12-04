@@ -98,7 +98,7 @@ test('debit adjustments cannot overdraw; they post when funds exist', async () =
 });
 
 test('funding rules: provider/bank reference required for deposits; reason/direction must match; promo credits disabled', async () => {
-  assert.equal((await create(accountant, adjBody({ reasonCode: 'DEPOSIT_CONFIRMED' }))).body.error.code, 'external_reference_required');
+  assert.equal((await create(accountant, adjBody({ reasonCode: 'DEPOSIT_CONFIRMED', externalReference: 'BANK-REF-1' }))).body.error.code, 'deposit_request_required');
   assert.equal((await create(accountant, adjBody({ reasonCode: 'FEE_CHARGE' }))).body.error.code, 'reason_direction_mismatch');
   assert.equal((await create(accountant, adjBody({ reasonCode: 'NOPE_REASON' }))).body.error.code, 'invalid_reason');
   assert.equal((await create(accountant, adjBody({ reasonCode: 'PROMOTIONAL_CREDIT' }))).body.error.code, 'promo_disabled');
