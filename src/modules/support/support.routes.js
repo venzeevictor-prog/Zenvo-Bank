@@ -14,7 +14,7 @@ staffSupportRouter.use(requireStaff, requirePermission('support.respond'));
 
 const page = z.object({ limit:z.coerce.number().int().min(1).max(100).default(30), offset:z.coerce.number().int().min(0).default(0) });
 const id = z.string().uuid();
-const safeMessage = (m) => ({ id:m.id, conversation_id:m.conversation_id, sender_type:m.sender_type, sender_id:m.sender_id,
+const safeMessage = (m, isStaff = false) => ({ id:m.id, conversation_id:m.conversation_id, sender_type:m.sender_type, sender_id:m.sender_id,
   body:m.body, message_type:m.message_type, attachment_name:m.attachment_name, attachment_mime:m.attachment_mime,
   attachment_size:m.attachment_size, attachment_url:m.attachment_data ? '/api/v1/support/conversations/'+m.conversation_id+'/messages/'+m.id+'/attachment' : null,
   created_at:m.created_at, read_at:m.read_at });
@@ -30,7 +30,7 @@ async function ownedConversation(conversationId,userId,staff=false) {
 async function messagesFor(conversationId, senderType) {
   await query('UPDATE support_messages SET read_at=now() WHERE conversation_id=$1 AND sender_type<>$2 AND read_at IS NULL',[conversationId,senderType]);
   const rows=(await query(messageSelect+' WHERE conversation_id=$1 ORDER BY created_at ASC,id ASC LIMIT 300',[conversationId])).rows;
-  return rows.map(safeMessage);
+  return rows.map(m => safeMessage(m, senderType === 'staff'));
 }
 async function insertMessage(client,{conversationId,senderType,senderId,body='',type='text',name=null,mime=null,data=null}) {
   const row=(await client.query(
@@ -54,7 +54,7 @@ customerSupportRouter.post('/support/conversations',validate(z.object({subject:z
     const c=(await client.query(`INSERT INTO support_conversations(user_id,subject,category) VALUES($1,$2,$3) RETURNING *`,[req.user.id,req.validated.subject,req.validated.category])).rows[0];
     const m=await insertMessage(client,{conversationId:c.id,senderType:'customer',senderId:req.user.id,body:req.validated.message});
     await audit(client,{actorType:'customer',actorId:req.user.id,action:'support.conversation_created',entityType:'support_conversation',entityId:c.id,ip:req.ip});
-    return {conversation:c,message:safeMessage(m)};
+    return {conversation:c,message:safeMessage(m, false)};
   });
   res.status(201).json(created);
 });
@@ -68,7 +68,7 @@ customerSupportRouter.post('/support/conversations/:id/messages',validate(z.obje
   const c=await ownedConversation(req.params.id,req.user.id);
   if(c.status==='closed') throw unprocessable('conversation_closed','This conversation is closed. Reopen it before sending a message.');
   const m=await withTx(client=>insertMessage(client,{conversationId:c.id,senderType:'customer',senderId:req.user.id,body:req.validated.message}));
-  res.status(201).json({message:safeMessage(m)});
+  res.status(201).json({message:safeMessage(m, true)});
 });
 
 staffSupportRouter.get('/support/conversations',validate(page.extend({status:z.enum(['open','pending','resolved','closed']).optional(),q:z.string().trim().max(120).optional()}),'query'),async(req,res)=>{
