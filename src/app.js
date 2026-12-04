@@ -10,6 +10,7 @@ import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { customerAuthRouter, staffAuthRouter } from './modules/auth/auth.routes.js';
 import { customerRouter, publicRouter } from './modules/accounts/accounts.routes.js';
 import { transfersRouter } from './modules/transfers/transfers.routes.js';
+import { statementsRouter } from './modules/statements/statements.routes.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
 
 export function createApp() {
@@ -38,6 +39,7 @@ export function createApp() {
   app.use('/api/v1/transfers', transfersRouter);
   app.use('/api/v1/admin', adminRouter);
   app.use('/api/v1', customerRouter);
+  app.use('/api/v1', statementsRouter);
 
   app.use(express.static(fileURLToPath(new URL('../public/', import.meta.url)), { index: 'index.html', maxAge: config.isProd ? '1h' : 0 }));
 
