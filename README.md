@@ -22,7 +22,7 @@ This repository contains a backend foundation and a connected web console. It is
 | International transfers, FX quotes, provider adapters, provider webhooks | Not implemented |
 | Password reset/change, session listing and remote revocation | Implemented; production email delivery still needs a provider |
 | KYC workflow/provider and phone verification | Not implemented |
-| Live support chat, real-time notifications, email/SMS delivery | Not implemented |
+| Customer/admin support chat: conversations, staff inbox, assignment, priorities, statuses, read tracking, text, image/document/video attachments, voice notes and 4-second message polling | Implemented; attachment bytes stored in PostgreSQL (8 MB max per file, 5 MB voice notes) |
 | Customer cash/bank-transfer deposit notices, staff verification, approval and ledger credit | Implemented API workflow; bank details must be configured by staff |
 | Signed, idempotent payment webhook inbox (no automatic settlement) | Implemented foundation; provider adapter still required |
 | Outgoing local/international transfer provider adapters and bank reconciliation | Not implemented |
@@ -58,9 +58,9 @@ Base path: `/api/v1`. JSON requests use cookie sessions. Authenticated writes re
 
 Public: `GET /countries`, `GET /available-currencies`, `POST /auth/login`, `POST /auth/password/forgot`, `POST /auth/password/reset`.
 
-Customer: `GET /deposit-instructions`, `POST /deposit-notices`, `GET /deposit-notices` (submit and track cash/bank-transfer deposit evidence); `POST /auth/logout`, `GET /me`, `POST /me/pin`, `POST /me/password`, `POST /me/display-currency`, `GET /accounts`, `GET /accounts/:id`, `GET /accounts/:id/transactions`, `GET|POST /beneficiaries`, `DELETE /beneficiaries/:id`, `GET /sessions`, `DELETE /sessions/:id`, `POST /sessions/revoke-others`, `GET /transactions/:reference`, `GET /transactions/:reference/receipt`, `GET /notifications`, `POST /transfers/internal/lookup`, `POST /transfers/internal`.
+Customer: `GET /deposit-instructions`, `POST /deposit-notices`, `GET /deposit-notices` (submit and track cash/bank-transfer deposit evidence); `POST /auth/logout`, `GET /me`, `POST /me/pin`, `POST /me/password`, `POST /me/display-currency`, `GET /accounts`, `GET /accounts/:id`, `GET /accounts/:id/transactions`, `GET|POST /beneficiaries`, `DELETE /beneficiaries/:id`, `GET /sessions`, `DELETE /sessions/:id`, `POST /sessions/revoke-others`, `GET /transactions/:reference`, `GET /transactions/:reference/receipt`, `GET /notifications`, `GET|POST /support/conversations`, `GET|PATCH /support/conversations/:id`, `GET|POST /support/conversations/:id/messages`, `POST /support/conversations/:id/attachments`, `GET /support/conversations/:id/messages/:messageId/attachment`, `POST /transfers/internal/lookup`, `POST /transfers/internal`.
 
-Staff: `GET /admin/deposit-notices`, `POST /admin/deposit-notices/:id/verify|reject`, `POST /admin/deposit-receiving-accounts`, `POST /admin/auth/login`, `GET /admin/auth/me`, `POST /admin/customers` (provision customer + first bank account), `POST /admin/customers/:id/accounts` (staff-only additional currency account), `POST /admin/staff` (Super Admin only; cannot create another Super Admin), `GET /admin/customers`, `GET /admin/customers/:id`, `POST /admin/accounts/:id/status`, `GET /admin/ledger`, `GET /admin/reconciliation/ledger-integrity`, `GET|POST /admin/adjustments`, `POST /admin/adjustments/:id/approve|reject`, `GET /admin/audit-logs`.
+Staff: `GET /admin/deposit-notices`, `POST /admin/deposit-notices/:id/verify|reject`, `POST /admin/deposit-receiving-accounts`, `POST /admin/auth/login`, `GET /admin/auth/me`, `POST /admin/customers` (provision customer + first bank account), `POST /admin/customers/:id/accounts` (staff-only additional currency account), `POST /admin/staff` (Super Admin only; cannot create another Super Admin), `GET /admin/customers`, `GET /admin/customers/:id`, `POST /admin/accounts/:id/status`, `GET /admin/ledger`, `GET /admin/reconciliation/ledger-integrity`, `GET|POST /admin/adjustments`, `POST /admin/adjustments/:id/approve|reject`, `GET /admin/audit-logs`, `GET /admin/support/staff`, `GET /admin/support/conversations`, `GET /admin/support/conversations/:id/messages`, `POST /admin/support/conversations/:id/messages`, `POST /admin/support/conversations/:id/attachments`, `GET /admin/support/conversations/:id/messages/:messageId/attachment`, `PATCH /admin/support/conversations/:id` (assignment, priority and status).
 
 ## Financial safety model
 
@@ -70,7 +70,7 @@ Staff: `GET /admin/deposit-notices`, `POST /admin/deposit-notices/:id/verify|rej
 - Account rows are locked before spending paths re-check available funds.
 - Idempotency keys prevent duplicate transfer and adjustment submissions.
 - Non-production accounts are marked as test accounts; receipts should be treated as simulated funds.
-- Staff adjustments use typed counter-accounts and configurable approval thresholds. With no configured limit row, an adjustment requires two distinct approvers.
+- Staff adjustments use typed counter-accounts and configurable approval thresholds. With no configured limit row, an adjustment requires one independent approver; the initiating staff member cannot approve their own adjustment.
 - Customer deposits are submitted with a cash receipt or incoming bank-transfer reference. Staff must independently verify funds against cash records or the bank statement. Verification creates a normal `DEPOSIT_CONFIRMED` accounting adjustment; the ledger is credited only after its separate approval workflow posts it.
 - Webhook receipt never credits customer balances. Incoming provider notifications are not a substitute for bank-statement/cash verification.
 - Outgoing local/international bank rails, provider adapters, FX execution and external bank reconciliation are not connected yet. The existing internal ledger report is **not** external bank reconciliation.
