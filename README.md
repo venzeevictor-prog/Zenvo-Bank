@@ -23,7 +23,9 @@ This repository contains a backend foundation and a connected web console. It is
 | Password reset/change, session listing and remote revocation | Implemented; production email delivery still needs a provider |
 | KYC workflow/provider and phone verification | Not implemented |
 | Live support chat, real-time notifications, email/SMS delivery | Not implemented |
-| Signed, idempotent payment webhook inbox (no automatic settlement) | Implemented foundation; provider adapter still required |\n| Provider API adapters, payment initialization, customer payment intents, settlement worker | Not implemented |\n| Provider/bank reconciliation, transfer limits, velocity controls, sanctions screening | Not implemented |
+| Signed, idempotent payment webhook inbox (no automatic settlement) | Implemented foundation; provider adapter still required |
+| Provider API adapters, payment initialization, customer payment intents, settlement worker | Not implemented |
+| Provider/bank reconciliation, transfer limits, velocity controls, sanctions screening | Not implemented |
 | Production deployment and live payment-provider verification | Not tested/deployed |
 
 ## Run locally
