@@ -80,8 +80,7 @@ depositCustomerRouter.get('/deposit-notices', requireUser, async (req, res) => {
   res.json({ notices: rows });
 });
 
-depositStaffRouter.use(requireStaff);
-depositStaffRouter.get('/deposit-notices', requirePermission('adjustments.read'), async (req, res) => {
+depositStaffRouter.get('/deposit-notices', requireStaff, requirePermission('adjustments.read'), async (req, res) => {
   const status = req.query.status ? String(req.query.status) : null;
   if (status && !['pending_review','verifying','awaiting_approval','posted','rejected'].includes(status))
     throw badRequest('invalid_status', 'Invalid deposit notice status');
@@ -98,7 +97,7 @@ depositStaffRouter.get('/deposit-notices', requirePermission('adjustments.read')
   res.json({ notices: rows });
 });
 
-depositStaffRouter.post('/deposit-notices/:id/verify', requirePermission('adjustments.create'),
+depositStaffRouter.post('/deposit-notices/:id/verify', requireStaff, requirePermission('adjustments.create'),
   validate(z.object({ verificationNote: z.string().trim().min(5).max(500) })), async (req, res) => {
     if (!z.uuid().safeParse(req.params.id).success) throw notFound('Deposit notice not found');
     const claim = await withTx(async client => {
@@ -140,7 +139,7 @@ depositStaffRouter.post('/deposit-notices/:id/verify', requirePermission('adjust
   });
 
 
-depositStaffRouter.post('/deposit-receiving-accounts', requirePermission('settings.manage'),
+depositStaffRouter.post('/deposit-receiving-accounts', requireStaff, requirePermission('settings.manage'),
   validate(z.object({
     countryCode: z.string().length(2).transform(v => v.toUpperCase()),
     currency: z.string().length(3).transform(v => v.toUpperCase()),
@@ -163,7 +162,7 @@ depositStaffRouter.post('/deposit-receiving-accounts', requirePermission('settin
     res.status(201).json({ receivingAccount: rows[0] });
   });
 
-depositStaffRouter.post('/deposit-notices/:id/reject', requirePermission('adjustments.create'),
+depositStaffRouter.post('/deposit-notices/:id/reject', requireStaff, requirePermission('adjustments.create'),
   validate(z.object({ reason: z.string().trim().min(5).max(500) })), async (req, res) => {
     if (!z.uuid().safeParse(req.params.id).success) throw notFound('Deposit notice not found');
     const { rows } = await query(
