@@ -76,7 +76,9 @@ export async function createStaff(base, roleCodes) {
   await query(`INSERT INTO staff_role_assignments (staff_id, role_id) SELECT $1, id FROM roles WHERE code = ANY($2)`, [rows[0].id, roleCodes]);
   const client = new Client(base);
   const r = await client.post('/api/v1/admin/auth/login', { email, password: PASSWORD });
-  if (r.status !== 200) throw new Error('staff login failed ' + JSON.stringify(r.body));
+  if (r.status !== 200 || !r.body.mfaRequired || !r.body.devOtp) throw new Error('staff MFA challenge failed ' + JSON.stringify(r.body));
+  const verified = await client.post('/api/v1/admin/auth/login/mfa/verify', { challengeId: r.body.challengeId, otp: r.body.devOtp });
+  if (verified.status !== 200) throw new Error('staff MFA verification failed ' + JSON.stringify(verified.body));
   return { client, id: rows[0].id, email };
 }
 
