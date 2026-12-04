@@ -37,7 +37,7 @@ statementsRouter.get('/accounts/:id/statement.csv', async (req, res) => {
 
   const decimals = (await query('SELECT decimals FROM currencies WHERE code = $1', [account.currency])).rows[0].decimals;
   const { rows } = await query(
-    \`SELECT t.reference, t.type, t.status, t.description, t.currency, t.is_test, t.created_at,
+    `SELECT t.reference, t.type, t.status, t.description, t.currency, t.is_test, t.created_at,
             CASE p.direction WHEN 'C' THEN 'credit' ELSE 'debit' END AS direction, p.amount
        FROM ledger_postings p
        JOIN journal_entries j ON j.id = p.journal_entry_id
@@ -47,7 +47,7 @@ statementsRouter.get('/accounts/:id/statement.csv', async (req, res) => {
         AND ($3::date IS NULL OR t.created_at < ($3::date + INTERVAL '1 day'))
         AND ($4::text IS NULL OR (CASE p.direction WHEN 'C' THEN 'credit' ELSE 'debit' END) = $4)
         AND ($5::text IS NULL OR t.type = $5)
-      ORDER BY t.created_at ASC, p.id ASC LIMIT 10000\`,
+      ORDER BY t.created_at ASC, p.id ASC LIMIT 10000`,
     [account.ledger_account_id, from, to, direction, type]);
 
   const lines = [
@@ -58,7 +58,7 @@ statementsRouter.get('/accounts/:id/statement.csv', async (req, res) => {
   const body = lines.map(row => row.map(csv).join(',' )).join('\r\n') + '\r\n';
   res.set({
     'Content-Type': 'text/csv; charset=utf-8',
-    'Content-Disposition': \`attachment; filename="zenvobank-statement-\${account.currency}.csv"\`,
+    'Content-Disposition': `attachment; filename="zenvobank-statement-${account.currency}.csv"`,
     'Cache-Control': 'no-store',
   });
   res.send(body);
