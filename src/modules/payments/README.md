@@ -1,45 +1,32 @@
-# Payment provider integration boundary
+# Phase 3 payments and deposits
 
-Phase 3 starts with a durable webhook inbox. The inbox verifies an HMAC-SHA256
-signature over the exact raw HTTP body, rejects invalid signatures, and stores
-provider event IDs idempotently. A repeated event with the same ID and payload
-is acknowledged as a duplicate; reuse of an ID with different content is rejected.
+## Customer deposits: manual commercial-bank workflow
 
-## Important settlement boundary
+Customers deposit physical cash at a branch/agent or transfer money to ZenvoBank's designated bank account. They then submit a deposit request:
 
-Webhook receipt is **not** proof that funds have settled. This endpoint never
-credits a customer account, creates a ledger posting, or marks a deposit paid.
-A provider-specific adapter and a separately reviewed settlement worker must
-validate the provider's event semantics, amount, currency, merchant/account
-reference, transaction status, and replay state before creating a staff-review
-deposit adjustment or an explicitly authorized settlement journal entry.
+- `POST /api/v1/deposits` (authenticated customer; CSRF + Idempotency-Key)
+- `GET /api/v1/deposits` (customer's own requests)
 
-## Current generic contract
+Required request fields: `customerAccountId`, `method` (`cash` or `bank_transfer`), `amount`, and `externalReference` (cash receipt number or bank transfer reference). Optional: `senderName`, `evidenceRef`, `note`.
 
-- Route: `POST /api/v1/webhooks/:provider`
-- Provider name must match `PAYMENT_PROVIDER`.
-- Header: `x-zenvobank-signature`, lowercase/uppercase hex HMAC-SHA256.
-- Signed bytes: exact request body.
-- JSON body must contain `id` (or `event_id`) and `type` (or `event`).
-- The provider-specific adapter must implement the provider's official signature
-  algorithm and map it to this internal contract. Do not configure this generic
-  HMAC contract directly unless the provider's official webhook scheme matches it.
+Staff workflow:
 
-## Environment
+1. Authorized staff review the submitted request in `GET /api/v1/admin/deposits`.
+2. Staff independently check the physical cash receipt/cashbook or incoming bank statement, confirming beneficiary account, amount, currency, sender and transaction reference.
+3. Staff verify with `POST /api/v1/admin/deposits/:id/verify` and provide a verification note. Rejections use `POST /api/v1/admin/deposits/:id/reject`.
+4. Verification creates a `DEPOSIT_CONFIRMED` adjustment using the existing accounting approval rules. It does **not** credit the customer account immediately.
+5. A separate authorized approver posts the adjustment via the existing `POST /api/v1/admin/adjustments/:id/approve` workflow. The adjustment's audit trail and double-entry journal are authoritative.
 
-Set `PAYMENT_PROVIDER` and `PAYMENT_PROVIDER_WEBHOOK_SECRET` only after the
-provider-specific adapter is implemented and its signature scheme is verified.
-Keep test and live credentials separate. Never commit credentials.
+The customer request and staff verification are idempotent/state-guarded. Customers cannot verify their own deposits or create ledger credits. Staff must never rely on a screenshot alone when a bank statement/cash record can be checked. The `externalReference` is a reconciliation key, not proof of settlement.
 
-## Still required before live payments
+## Provider webhooks
 
-1. Select the first provider and implement its official API adapter and signature
-   verification (e.g. payment initialization, status verification, refunds).
-2. Create customer payment intents tied to owned account IDs and immutable
-   expected amount/currency.
-3. Implement asynchronous event processing with strict amount/currency/reference
-   matching and idempotent settlement.
-4. Add provider reconciliation, timeout handling, refunds, dispute handling,
-   limits, fraud controls, and operational alerts.
-5. Complete provider merchant onboarding, legal/compliance review, and live
-   end-to-end tests. Never use the test-money accounts for real settlement.
+`POST /api/v1/webhooks/:provider` verifies a configured signature and stores events idempotently. Webhook receipt is only an inbound notification. It never marks a customer deposit verified, posts an adjustment, or credits a ledger account. Provider-specific signature adapters must match the provider's official specification.
+
+## Outgoing transfers
+
+Local and international payouts require a separate provider adapter, payee validation, sanctions/limits checks, FX quote/fee disclosure, provider-side status verification, idempotency and reconciliation. No outgoing provider rail is currently connected. Do not present an internal ZenvoBank transfer as an external bank transfer.
+
+## Production readiness
+
+No live provider is configured. Bank account details, cash branch/agent procedures, provider credentials, regulated partner arrangements, KYC/AML/sanctions controls, staff MFA, reconciliation, incident handling and legal/compliance review must be completed before live funds are accepted or moved.
