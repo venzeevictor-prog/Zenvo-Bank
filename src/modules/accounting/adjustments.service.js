@@ -64,7 +64,10 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
 
     const amt = parseAmount(input.amount, acct.decimals);
     if (reason.code === 'DEPOSIT_CONFIRMED') {
-      if (!input.depositNoticeId) throw unprocessable('deposit_notice_required', 'A customer-submitted deposit notice is required');
+      if (!input.depositNoticeId) {
+        if (!input.externalReference) throw unprocessable('deposit_request_required', 'A customer-submitted deposit notice is required before crediting a deposit');
+        throw unprocessable('deposit_notice_required', 'A customer-submitted deposit notice is required; staff cannot credit directly');
+      }
       const notice = (await client.query(
         "SELECT * FROM customer_deposit_notices WHERE id = $1 AND status = 'verifying' AND verified_by = $2 FOR UPDATE",
         [input.depositNoticeId, staff.id])).rows[0];
