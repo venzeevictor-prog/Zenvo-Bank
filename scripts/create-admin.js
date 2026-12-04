@@ -6,7 +6,7 @@ import { hashSecret } from '../src/modules/auth/auth.service.js';
 import { audit } from '../src/services/audit.js';
 
 validateConfig();
-const email = process.env.ADMIN_EMAIL, password = process.env.ADMIN_PASSWORD;
+const email = process.env.ADMIN_EMAIL?.trim().toLowerCase(), password = process.env.ADMIN_PASSWORD;
 if (!email || !password || password.length < 14) {
   console.error('Set ADMIN_EMAIL and ADMIN_PASSWORD (min 14 characters).');
   process.exit(1);
