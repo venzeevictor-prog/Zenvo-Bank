@@ -133,6 +133,58 @@ adminRouter.get('/customers/:id', requirePermission('customers.read'), async (re
   res.json({ ...u, accounts });
 });
 
+// Customer transaction history for staff, with a separate auditable effective date.
+adminRouter.get('/customers/:id/transactions', requirePermission('ledger.read'), async (req, res) => {
+  if (!z.uuid().safeParse(req.params.id).success) throw notFound('Customer not found');
+  const user = (await query('SELECT id FROM users WHERE id = $1 AND deleted_at IS NULL', [req.params.id])).rows[0];
+  if (!user) throw notFound('Customer not found');
+  const { rows } = await query(
+    `SELECT t.reference, t.type, t.status, t.description, t.currency, t.amount,
+            t.created_at, t.effective_at, COALESCE(t.effective_at, t.created_at) AS transaction_date,
+            CASE p.direction WHEN 'C' THEN 'credit' ELSE 'debit' END AS direction
+       FROM financial_transactions t
+       JOIN journal_entries j ON j.financial_transaction_id = t.id
+       JOIN ledger_postings p ON p.journal_entry_id = j.id
+       JOIN customer_accounts a ON a.ledger_account_id = p.ledger_account_id
+      WHERE a.user_id = $1
+      ORDER BY COALESCE(t.effective_at, t.created_at) DESC, t.created_at DESC
+      LIMIT 200`, [req.params.id]);
+  await query(`INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip)
+    VALUES ('staff',$1,'customer.transactions_viewed','user',$2,$3)`, [req.staff.id, user.id, req.ip]);
+  res.json({ transactions: rows });
+});
+
+adminRouter.put('/customers/:id/transactions/:reference/effective-date', requirePermission('transactions.date_edit'),
+  validate(z.object({
+    effectiveAt: z.string().datetime({ offset: true }),
+    reason: z.string().trim().min(10).max(500)
+  })), async (req, res) => {
+    if (!z.uuid().safeParse(req.params.id).success) throw notFound('Customer not found');
+    const effectiveAt = new Date(req.validated.effectiveAt);
+    if (!Number.isFinite(effectiveAt.getTime())) throw badRequest('invalid_effective_date', 'Enter a valid transaction date');
+    const out = await withTx(async client => {
+      const tx = (await client.query(
+        `SELECT t.id, t.reference, t.effective_at, t.created_at
+           FROM financial_transactions t
+          WHERE t.reference = $1 AND EXISTS (
+            SELECT 1 FROM journal_entries j
+            JOIN ledger_postings p ON p.journal_entry_id = j.id
+            JOIN customer_accounts a ON a.ledger_account_id = p.ledger_account_id
+            WHERE j.financial_transaction_id = t.id AND a.user_id = $2
+          ) FOR UPDATE`, [req.params.reference, req.params.id])).rows[0];
+      if (!tx) throw notFound('Customer transaction not found');
+      const previousDate = tx.effective_at ?? tx.created_at;
+      const updated = (await client.query(
+        'UPDATE financial_transactions SET effective_at = $2 WHERE id = $1 RETURNING reference, effective_at',
+        [tx.id, effectiveAt.toISOString()])).rows[0];
+      await audit(client, { actorType: 'staff', actorId: req.staff.id, action: 'transaction.effective_date_changed',
+        entityType: 'financial_transaction', entityId: tx.id, ip: req.ip,
+        details: { reference: tx.reference, previous_effective_date: previousDate, effective_at: updated.effective_at, reason: req.validated.reason } });
+      return updated;
+    });
+    res.json({ transaction: out });
+  });
+
 adminRouter.post('/accounts/:id/status', requirePermission('accounts.restrict'),
   validate(z.object({ status: z.enum(['active', 'restricted']), reason: z.string().trim().min(10).max(500) })), async (req, res) => {
     if (!z.uuid().safeParse(req.params.id).success) throw notFound('Account not found');
