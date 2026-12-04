@@ -47,8 +47,14 @@ depositCustomerRouter.post('/deposit-notices', requireUser, validate(noticeSchem
     if (duplicate) {
       if (duplicate.customer_account_id !== acct.id || String(duplicate.amount) !== input.amount || duplicate.currency !== acct.currency || duplicate.source_reference !== input.sourceReference || duplicate.deposit_method !== input.method)
         throw conflict('deposit_reference_reused', 'This deposit reference has already been used with different details');
+      if (duplicate.depositor_name !== input.depositorName || duplicate.source_bank !== (input.sourceBank ?? null) || duplicate.deposit_date.toISOString?.().slice(0,10) !== input.depositDate)
+        throw conflict('idempotency_key_reuse', 'This Idempotency-Key was already used with different deposit details');
       return { notice: duplicate, replayed: true };
     }
+    const sourceExists = (await client.query(
+      "SELECT id FROM customer_deposit_notices WHERE COALESCE(source_bank, 'CASH') = COALESCE($1, 'CASH') AND source_reference = $2",
+      [input.sourceBank ?? null, input.sourceReference])).rows[0];
+    if (sourceExists) throw conflict('deposit_reference_reused', 'This cash receipt or bank transfer reference has already been submitted');
     const { rows } = await client.query(
       `INSERT INTO customer_deposit_notices
         (reference, customer_account_id, user_id, amount, currency, deposit_method, depositor_name,
@@ -101,6 +107,7 @@ depositStaffRouter.post('/deposit-notices/:id/verify', requirePermission('adjust
       await client.query(`UPDATE customer_deposit_notices SET status = 'verifying', verified_by = $2, updated_at = now() WHERE id = $1`, [row.id, req.staff.id]);
       return row;
     });
+    let adjustmentCreated = false;
     try {
       const result = await createAdjustment({
         staff: req.staff, idempotencyKey: 'deposit-' + claim.id, ip: req.ip,
@@ -113,6 +120,7 @@ depositStaffRouter.post('/deposit-notices/:id/verify', requirePermission('adjust
           depositNoticeId: claim.id
         }
       });
+      adjustmentCreated = true;
       const adjustmentStatus = (await query('SELECT status FROM account_adjustments WHERE id = $1', [result.adjustment.id])).rows[0]?.status;
       const nextStatus = adjustmentStatus === 'posted' ? 'posted' : 'awaiting_approval';
       const { rows } = await query(
@@ -124,7 +132,7 @@ depositStaffRouter.post('/deposit-notices/:id/verify', requirePermission('adjust
         [req.staff.id, claim.id, req.ip, JSON.stringify({ adjustmentId: result.adjustment.id, verificationNote: req.validated.verificationNote })]);
       res.json({ notice: rows[0], adjustment: result.adjustment });
     } catch (error) {
-      await query(`UPDATE customer_deposit_notices SET status = 'pending_review', verified_by = NULL, updated_at = now()
+      if (!adjustmentCreated) await query(`UPDATE customer_deposit_notices SET status = 'pending_review', verified_by = NULL, updated_at = now()
         WHERE id = $1 AND status = 'verifying'`, [claim.id]).catch(() => {});
       throw error;
     }
