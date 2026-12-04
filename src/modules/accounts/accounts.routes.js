@@ -11,6 +11,10 @@ import * as passwordReset from '../auth/password-reset.service.js';
 import { audit } from '../../services/audit.js';
 
 export const publicRouter = Router();
+publicRouter.get('/available-currencies', async (_req, res) => {
+  const { rows } = await query('SELECT code, name, symbol, decimals FROM currencies WHERE enabled = true ORDER BY code');
+  res.json({ currencies: rows });
+});
 publicRouter.get('/currencies', async (_req, res) => {
   const { rows } = await query('SELECT code, name, symbol, decimals FROM currencies WHERE enabled = true ORDER BY code');
   res.json({ currencies: rows });
@@ -149,7 +153,7 @@ customerRouter.get('/beneficiaries', async (req, res) => {
     `SELECT b.id, b.label, a.public_identifier, a.currency, a.status, p.full_name
        FROM beneficiaries b JOIN customer_accounts a ON a.id = b.customer_account_id
        JOIN user_profiles p ON p.user_id = a.user_id WHERE b.user_id = $1 ORDER BY b.created_at DESC`, [req.user.id]);
-  res.json({ beneficiaries: rows.map(b => ({ ...b, name: maskName(b.full_name) })) });
+  res.json({ beneficiaries: rows.map(b => ({ id: b.id, label: b.label, account_identifier: b.public_identifier, currency: b.currency, status: b.status, verified_name: maskName(b.full_name) })) });
 });
 customerRouter.post('/beneficiaries', validate(z.object({ accountIdentifier: z.string().regex(/^ZB\\d{10}$/), label: z.string().trim().min(2).max(60) })), async (req, res) => {
   const target = (await query(
@@ -183,6 +187,14 @@ customerRouter.get('/sessions', async (req, res) => {
     FROM user_sessions WHERE kind = 'customer' AND user_id = $1 AND expires_at > now()
     ORDER BY created_at DESC LIMIT 50`, [req.user.id]);
   res.json({ sessions: rows.map(s => ({ ...s, current: s.id === req.user.session_id })) });
+});
+customerRouter.post('/sessions/revoke-others', async (req, res) => {
+  const { rowCount } = await query(
+    "UPDATE user_sessions SET revoked_at = now() WHERE kind = 'customer' AND user_id = $1 AND id <> $2 AND revoked_at IS NULL AND expires_at > now()",
+    [req.user.id, req.user.session_id]);
+  await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip, details) VALUES ('customer',$1,'customer.other_sessions_revoked','user',$1,$2,$3)",
+    [req.user.id, req.ip, JSON.stringify({ count: rowCount })]);
+  res.json({ revoked: rowCount });
 });
 customerRouter.delete('/sessions/:id', async (req, res) => {
   if (!z.uuid().safeParse(req.params.id).success) throw notFound('Session not found');
