@@ -46,9 +46,10 @@ depositCustomerRouter.post('/deposit-notices', requireUser, validate(noticeSchem
       [req.user.id, key])).rows[0];
     if (duplicate) {
       const sameAmount = (await client.query('SELECT $1::numeric = $2::numeric AS matches', [duplicate.amount, input.amount])).rows[0].matches;
+      const storedDate = duplicate.deposit_date instanceof Date ? duplicate.deposit_date.toISOString().slice(0,10) : String(duplicate.deposit_date).slice(0,10);
       if (duplicate.customer_account_id !== acct.id || !sameAmount || duplicate.currency !== acct.currency || duplicate.source_reference !== input.sourceReference || duplicate.deposit_method !== input.method)
         throw conflict('deposit_reference_reused', 'This deposit reference has already been used with different details');
-      if (duplicate.depositor_name !== input.depositorName || duplicate.source_bank !== (input.sourceBank ?? null) || String(duplicate.deposit_date).slice(0,10) !== input.depositDate)
+      if (duplicate.depositor_name !== input.depositorName || duplicate.source_bank !== (input.sourceBank ?? null) || storedDate !== input.depositDate)
         throw conflict('idempotency_key_reuse', 'This Idempotency-Key was already used with different deposit details');
       return { notice: duplicate, replayed: true };
     }
