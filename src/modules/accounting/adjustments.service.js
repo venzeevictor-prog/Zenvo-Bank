@@ -57,8 +57,6 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
       const s = (await client.query(`SELECT value FROM application_settings WHERE key = 'promo_credits_enabled'`)).rows[0];
       if (s?.value !== true) throw unprocessable('promo_disabled', 'Promotional credits are not enabled');
     }
-    if (reason.requires_external_reference && !input.externalReference)
-      throw unprocessable('external_reference_required', `Reason ${reason.code} requires an external (provider/bank) reference`);
     if (acct.status !== 'active') throw unprocessable('account_not_active', 'Account is not active');
     if (config.isProd && acct.is_test) throw forbidden('Test accounts cannot be adjusted in production');
 
@@ -76,6 +74,8 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     } else if (input.depositNoticeId) {
       throw unprocessable('unexpected_deposit_notice', 'Deposit notice ID is only valid for a verified deposit');
     }
+    if (reason.requires_external_reference && !input.externalReference)
+      throw unprocessable('external_reference_required', `Reason ${reason.code} requires an external (provider/bank) reference`);
     if (input.direction === 'debit') {
       const bal = await getBalances(client, acct.id);
       if (amt.units > bal._units.available) throw unprocessable('insufficient_funds', 'Insufficient available funds for debit adjustment');
