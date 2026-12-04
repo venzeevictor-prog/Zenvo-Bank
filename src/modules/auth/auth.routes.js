@@ -7,6 +7,7 @@ import { clearSessionCookies, requireStaff, requireUser, setSessionCookies } fro
 import * as auth from './auth.service.js';
 import * as passwordReset from './password-reset.service.js';
 import * as loginOtp from './login-otp.service.js';
+import * as staffMfa from './staff-mfa.service.js';
 
 const limiter = rateLimit({ windowMs: 15 * 60_000, limit: 30, standardHeaders: true, legacyHeaders: false,
   skip: () => !config.rateLimitEnabled, message: { error: { code: 'rate_limited', message: 'Too many requests' } } });
@@ -50,9 +51,16 @@ customerAuthRouter.post('/logout', requireUser, async (req, res) => {
 export const staffAuthRouter = Router();
 staffAuthRouter.use(limiter);
 staffAuthRouter.post('/login', validate(loginSchema), async (req, res) => {
-  const { staff, session } = await auth.loginStaff(req.validated, req.ip, req.get('user-agent'));
+  res.json(await auth.loginStaff(req.validated, req.ip, req.get('user-agent')));
+});
+staffAuthRouter.post('/login/mfa/verify', validate(z.object({ challengeId: z.string().min(20).max(200), otp: z.string().regex(/^\\d{6}$/) })), async (req, res) => {
+  const staff = await staffMfa.verifyStaffLoginChallenge(req.validated, req.ip);
+  const session = await auth.createSession('staff', staff.id, req.ip, req.get('user-agent'), config.staffSessionTtlHours);
   setSessionCookies(res, 'staff', session.token, session.ttlMs);
   res.json({ staff });
+});
+staffAuthRouter.post('/login/mfa/resend', validate(z.object({ challengeId: z.string().min(20).max(200) })), async (req, res) => {
+  res.json(await staffMfa.resendStaffLoginChallenge(req.validated.challengeId));
 });
 staffAuthRouter.post('/logout', requireStaff, async (req, res) => {
   await auth.logout(req.staff.session_id);
