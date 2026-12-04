@@ -19,7 +19,7 @@ before(async () => {
 after(() => srv.close());
 
 test('customer can export an owned account statement as CSV with correct amounts', async () => {
-  const r = await customer.client.get(\`/api/v1/accounts/\${customer.account.id}/statement.csv\`);
+  const r = await customer.client.get(`/api/v1/accounts/${customer.account.id}/statement.csv`);
   assert.equal(r.status, 200);
   assert.match(r.headers.get('content-type'), /text\/csv/);
   assert.match(r.headers.get('content-disposition'), /zenvobank-statement-NGN\.csv/);
@@ -30,7 +30,7 @@ test('customer can export an owned account statement as CSV with correct amounts
 });
 
 test('statement filters by direction and transaction type', async () => {
-  const r = await customer.client.get(\`/api/v1/accounts/\${customer.account.id}/statement.csv?direction=debit&type=internal_transfer\`);
+  const r = await customer.client.get(`/api/v1/accounts/${customer.account.id}/statement.csv?direction=debit&type=internal_transfer`);
   assert.equal(r.status, 200);
   assert.ok(r.body.includes('internal_transfer'));
   assert.ok(r.body.includes('debit'));
@@ -38,8 +38,8 @@ test('statement filters by direction and transaction type', async () => {
 });
 
 test('statement rejects another customer account and invalid date ranges', async () => {
-  const denied = await customer.client.get(\`/api/v1/accounts/\${recipient.account.id}/statement.csv\`);
+  const denied = await customer.client.get(`/api/v1/accounts/${recipient.account.id}/statement.csv`);
   assert.equal(denied.status, 404);
-  const invalid = await customer.client.get(\`/api/v1/accounts/\${customer.account.id}/statement.csv?from=2026-12-20&to=2026-12-01\`);
+  const invalid = await customer.client.get(`/api/v1/accounts/${customer.account.id}/statement.csv?from=2026-12-20&to=2026-12-01`);
   assert.equal(invalid.status, 400);
 });
