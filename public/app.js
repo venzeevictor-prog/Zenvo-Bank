@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const S={mode:'customer',auth:'login',view:'overview',user:null,staff:null,accounts:[],tx:[],countries:[],selectedAccount:null,loginChallenge:null,staffMfaChallenge:null,supportId:null,supportMessages:[],supportPoll:null,recorder:null,recordStream:null,voiceChunks:[]};
+const S={mode:'customer',auth:'login',view:'overview',user:null,staff:null,accounts:[],tx:[],countries:[],selectedAccount:null,loginChallenge:null,staffMfaChallenge:null,supportId:null,supportMessages:[],supportPoll:null,supportStatus:'',supportQuery:'',recorder:null,recordStream:null,voiceChunks:[]};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=(v,c='NGN')=>{try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(v||0))}catch{return c+' '+Number(v||0).toLocaleString()}};
 const when=v=>v?new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(v)):'—';
