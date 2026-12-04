@@ -24,6 +24,7 @@ CREATE TABLE customer_deposit_notices (
   depositor_name text NOT NULL,
   source_bank text,
   source_reference text NOT NULL,
+  idempotency_key text NOT NULL,
   deposit_date date NOT NULL,
   customer_note text,
   evidence_ref text,
@@ -35,6 +36,8 @@ CREATE TABLE customer_deposit_notices (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE UNIQUE INDEX customer_deposit_notices_idempotency_idx ON customer_deposit_notices(user_id, idempotency_key);
+CREATE UNIQUE INDEX customer_deposit_notices_source_ref_idx ON customer_deposit_notices(user_id, source_reference);
 CREATE INDEX customer_deposit_notices_user_idx ON customer_deposit_notices(user_id, created_at DESC);
 CREATE INDEX customer_deposit_notices_review_idx ON customer_deposit_notices(status, created_at ASC);
 CREATE FUNCTION mark_deposit_notice_from_adjustment() RETURNS trigger AS $$
