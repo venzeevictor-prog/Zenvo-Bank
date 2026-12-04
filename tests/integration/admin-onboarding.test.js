@@ -22,7 +22,7 @@ test('authorized admin provisions customer and active bank account; first login 
 
   const stored = (await query('SELECT must_change_password,password_hash FROM users WHERE id=$1', [created.body.user.id])).rows[0];
   assert.equal(stored.must_change_password, true);
-  assert.match(stored.password_hash, /^\\$argon2id\\$/);
+  assert.match(stored.password_hash, /^\$argon2id\$/);
 
   const customer = new Client(srv.base);
   const login = await customer.post('/api/v1/auth/login', { email, password: PASSWORD });
