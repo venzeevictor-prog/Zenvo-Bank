@@ -17,7 +17,7 @@ const page = z.object({ limit: z.coerce.number().int().min(1).max(200).default(5
 
 // Customer identities and their first account are created by authorized staff only.
 const createCustomerSchema = z.object({
-  email: z.email().trim().transform(v => v.toLowerCase()).max(254),
+  email: z.email().max(254),
   fullName: z.string().trim().min(2).max(120),
   countryCode: z.string().length(2).transform(v => v.toUpperCase()),
   initialPassword: z.string().min(12).max(128),
