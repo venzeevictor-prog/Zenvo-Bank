@@ -30,7 +30,7 @@ export async function requestPasswordReset(email, ip) {
     return { email: rows[0].email, token };
   });
   if (result) await sendMail({ to: result.email, template: 'password-reset' });
-  return { requested: true, message: 'If an account exists for that email, password reset instructions will be sent.', ...(result && config.exposeDevTokens ? { devResetToken: result.token } : {}) };
+  return { message: 'If an account exists for that email, password reset instructions will be sent.', ...(result && config.exposeDevTokens ? { devResetToken: result.token } : {}) };
 }
 
 export async function resetPassword(token, password, ip) {
@@ -63,6 +63,7 @@ export async function changePassword(userId, currentPassword, newPassword, curre
   const passwordHash = await hashSecret(newPassword);
   await withTx(async (client) => {
     await client.query('UPDATE users SET password_hash = $2, failed_logins = 0, locked_until = NULL, updated_at = now() WHERE id = $1', [userId, passwordHash]);
+    await client.query('UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [userId]);
     await client.query(`UPDATE user_sessions SET revoked_at = now()
       WHERE kind = 'customer' AND user_id = $1 AND id <> $2 AND revoked_at IS NULL`, [userId, currentSessionId]);
     await audit(client, { actorType: 'customer', actorId: userId, action: 'customer.password_changed',
