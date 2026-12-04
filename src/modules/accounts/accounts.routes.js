@@ -155,7 +155,7 @@ customerRouter.get('/beneficiaries', async (req, res) => {
        JOIN user_profiles p ON p.user_id = a.user_id WHERE b.user_id = $1 ORDER BY b.created_at DESC`, [req.user.id]);
   res.json({ beneficiaries: rows.map(b => ({ id: b.id, label: b.label, account_identifier: b.public_identifier, currency: b.currency, status: b.status, verified_name: maskName(b.full_name) })) });
 });
-customerRouter.post('/beneficiaries', validate(z.object({ accountIdentifier: z.string().regex(/^ZB\\d{10}$/), label: z.string().trim().min(2).max(60) })), async (req, res) => {
+customerRouter.post('/beneficiaries', validate(z.object({ accountIdentifier: z.string().regex(/^ZB\d{10}$/), label: z.string().trim().min(2).max(60) })), async (req, res) => {
   const target = (await query(
     `SELECT a.id, a.public_identifier, a.currency, p.full_name FROM customer_accounts a
        JOIN user_profiles p ON p.user_id = a.user_id WHERE a.public_identifier = $1 AND a.status = 'active'`,
