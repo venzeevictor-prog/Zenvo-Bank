@@ -129,4 +129,4 @@ accountManagementRouter.post('/auth/password/reset', validate(z.object({
   res.json({ reset:true, message:'Password updated. Sign in again on your devices.' });
 });
 
-accountManagementRouter.use(customer);
+accountManagementRouter.use(['/accounts', '/available-currencies', '/beneficiaries', '/sessions'], customer);
