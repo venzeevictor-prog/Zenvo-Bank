@@ -35,7 +35,7 @@ customerAuthRouter.post('/login/otp/resend', validate(z.object({ challengeId: z.
   res.json(await loginOtp.resendLoginOtp(req.validated.challengeId));
 });
 customerAuthRouter.post('/login/otp/verify', validate(z.object({
-  challengeId: z.string().min(20).max(200), otp: z.string().regex(/^\\d{6}$/)
+  challengeId: z.string().min(20).max(200), otp: z.string().regex(/^\d{6}$/)
 })), async (req, res) => {
   const { user, session } = await loginOtp.verifyLoginOtp(req.validated, req.ip, req.get('user-agent'));
   setSessionCookies(res, 'customer', session.token, session.ttlMs);
