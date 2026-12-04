@@ -205,7 +205,7 @@ const idKey = (req) => {
 const uuidParam = (req) => { if (!z.uuid().safeParse(req.params.id).success) throw notFound('Adjustment not found'); return req.params.id; };
 
 adminRouter.get('/adjustment-reasons', requirePermission('adjustments.create'), async (_req, res) => {
-  res.json({ reasons: (await query('SELECT code, name, direction, requires_external_reference FROM adjustment_reasons WHERE enabled = true AND code NOT IN ('DEPOSIT_CONFIRMED', 'PROMOTIONAL_CREDIT') ORDER BY direction, name')).rows });
+  res.json({ reasons: (await query("SELECT code, name, direction, requires_external_reference FROM adjustment_reasons WHERE enabled = true AND code NOT IN ('DEPOSIT_CONFIRMED', 'PROMOTIONAL_CREDIT') ORDER BY direction, name")).rows });
 });
 
 adminRouter.get('/adjustment-accounts', requirePermission('adjustments.create'),
