@@ -47,7 +47,7 @@ depositCustomerRouter.post('/deposit-notices', requireUser, validate(noticeSchem
     if (duplicate) {
       if (duplicate.customer_account_id !== acct.id || String(duplicate.amount) !== input.amount || duplicate.currency !== acct.currency || duplicate.source_reference !== input.sourceReference || duplicate.deposit_method !== input.method)
         throw conflict('deposit_reference_reused', 'This deposit reference has already been used with different details');
-      if (duplicate.depositor_name !== input.depositorName || duplicate.source_bank !== (input.sourceBank ?? null) || duplicate.deposit_date.toISOString?.().slice(0,10) !== input.depositDate)
+      if (duplicate.depositor_name !== input.depositorName || duplicate.source_bank !== (input.sourceBank ?? null) || String(duplicate.deposit_date).slice(0,10) !== input.depositDate)
         throw conflict('idempotency_key_reuse', 'This Idempotency-Key was already used with different deposit details');
       return { notice: duplicate, replayed: true };
     }
