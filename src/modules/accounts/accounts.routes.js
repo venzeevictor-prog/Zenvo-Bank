@@ -6,7 +6,7 @@ import { validate } from '../../middleware/validate.js';
 import { badRequest, conflict, notFound, unprocessable } from '../../utils/errors.js';
 import { formatDb } from '../../utils/money.js';
 import { getBalances, publicBalances } from '../ledger/ledger.service.js';
-import { openCustomerAccount, setPin } from '../auth/auth.service.js';
+import { setPin } from '../auth/auth.service.js';
 import * as passwordReset from '../auth/password-reset.service.js';
 import { audit } from '../../services/audit.js';
 
@@ -119,25 +119,6 @@ customerRouter.get('/transactions/:reference/receipt', async (req, res) => {
 
 
 /* ---------- Phase 1: account management ---------- */
-customerRouter.post('/accounts', validate(z.object({ currency: z.string().length(3).transform(v => v.toUpperCase()) })), async (req, res) => {
-  const currency = req.validated.currency;
-  if (req.user.status !== 'active') throw unprocessable('account_not_active', 'Verify your email and activate your account before opening another account');
-  if (!(await query('SELECT 1 FROM currencies WHERE code = $1 AND enabled = true', [currency])).rows[0])
-    throw unprocessable('currency_unavailable', 'This currency is not currently available');
-  const account = await withTx(async (client) => {
-    try {
-      const created = await openCustomerAccount(client, req.user.id, currency);
-      await client.query("UPDATE customer_accounts SET status = 'active', updated_at = now() WHERE id = $1", [created.id]);
-      await audit(client, { actorType: 'customer', actorId: req.user.id, action: 'customer.account_opened', entityType: 'customer_account', entityId: created.id, ip: req.ip, details: { currency } });
-      return { ...created, status: 'active' };
-    } catch (error) {
-      if (error.code === '23505') throw conflict('currency_account_exists', 'You already have an open account in this currency');
-      throw error;
-    }
-  });
-  res.status(201).json({ account });
-});
-
 customerRouter.post('/me/display-currency', validate(z.object({ currency: z.string().length(3).transform(v => v.toUpperCase()) })), async (req, res) => {
   await withTx(async (client) => {
     const { rows } = await client.query("SELECT 1 FROM customer_accounts WHERE user_id = $1 AND currency = $2 AND status = 'active'", [req.user.id, req.validated.currency]);
