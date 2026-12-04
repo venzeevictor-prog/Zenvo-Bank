@@ -40,7 +40,7 @@ customer.get('/available-currencies', async (_req, res) => {
 
 customer.get('/beneficiaries', async (req, res) => {
   const { rows } = await query(
-    'SELECT id, account_identifier, label, verified_name, currency, created_at FROM beneficiaries WHERE user_id=$1 ORDER BY created_at DESC',
+    'SELECT b.id, a.public_identifier AS account_identifier, b.label, p.full_name AS verified_name, a.currency, b.created_at FROM beneficiaries b JOIN customer_accounts a ON a.id=b.customer_account_id JOIN user_profiles p ON p.user_id=a.user_id WHERE b.user_id=$1 ORDER BY b.created_at DESC',
     [req.user.id]);
   res.json({ beneficiaries: rows });
 });
@@ -50,14 +50,18 @@ customer.post('/beneficiaries', validate(z.object({
   label: z.string().trim().min(2).max(80),
 })), async (req, res) => {
   const found = await lookupRecipient(req.validated.accountIdentifier);
-  const own = (await query('SELECT 1 FROM customer_accounts WHERE user_id=$1 AND public_identifier=$2', [req.user.id, req.validated.accountIdentifier])).rowCount;
-  if (own) throw unprocessable('own_account', 'You cannot save your own account as a beneficiary');
+  const recipient = (await query("SELECT id, user_id, currency, public_identifier FROM customer_accounts WHERE public_identifier=$1 AND status='active'", [req.validated.accountIdentifier])).rows[0];
+  if (!recipient) throw notFound('Recipient not found');
+  if (recipient.user_id === req.user.id) throw unprocessable('own_account', 'You cannot save your own account as a beneficiary');
   const { rows } = await query(
-    `INSERT INTO beneficiaries (user_id, account_identifier, label, verified_name, currency)
-     VALUES ($1,$2,$3,$4,$5)
-     ON CONFLICT (user_id, account_identifier) DO UPDATE SET label=EXCLUDED.label, verified_name=EXCLUDED.verified_name, currency=EXCLUDED.currency, updated_at=now()
-     RETURNING id, account_identifier, label, verified_name, currency, created_at`,
-    [req.user.id, req.validated.accountIdentifier, req.validated.label, found.name, found.currency]);
+    `INSERT INTO beneficiaries (user_id, customer_account_id, label)
+     VALUES ($1,$2,$3)
+     ON CONFLICT (user_id, customer_account_id) DO UPDATE SET label=EXCLUDED.label, updated_at=now()
+     RETURNING id, customer_account_id, label, created_at`,
+    [req.user.id, recipient.id, req.validated.label]);
+  rows[0].account_identifier = recipient.public_identifier;
+  rows[0].verified_name = found.name;
+  rows[0].currency = recipient.currency;
   await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip) VALUES ('customer',$1,'beneficiary.saved','beneficiary',$2,$3)", [req.user.id, rows[0].id, req.ip]);
   res.status(201).json({ beneficiary: rows[0] });
 });
