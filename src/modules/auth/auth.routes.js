@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
+import { config } from '../../config/index.js';
 import { validate } from '../../middleware/validate.js';
 import { clearSessionCookies, requireStaff, requireUser, setSessionCookies } from '../../middleware/auth.js';
 import * as auth from './auth.service.js';
