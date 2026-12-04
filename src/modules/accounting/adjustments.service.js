@@ -37,10 +37,16 @@ async function postAdjustment(client, adj, actorStaffId, ip) {
     [adj.id, tx.id]);
   if (adj.reason_code === 'DEPOSIT_CONFIRMED') {
     const notice = await client.query(
-      `UPDATE customer_deposit_notices SET status = 'posted', updated_at = now()
-        WHERE adjustment_id = $1 AND status IN ('verifying', 'awaiting_approval')`,
-      [adj.id]);
-    if (notice.rowCount !== 1) throw conflict('deposit_notice_posting_mismatch', 'The verified deposit notice could not be moved to posted status');
+      `UPDATE customer_deposit_notices SET status = 'posted', adjustment_id = $1, updated_at = now()
+        WHERE (adjustment_id = $1 OR reference = $2) AND customer_account_id = $3
+          AND status IN ('verifying', 'awaiting_approval')`,
+      [adj.id, adj.internal_reference, adj.customer_account_id]);
+    if (notice.rowCount !== 1) {
+      const existing = (await client.query(
+        "SELECT status FROM customer_deposit_notices WHERE adjustment_id = $1 OR (reference = $2 AND customer_account_id = $3)",
+        [adj.id, adj.internal_reference, adj.customer_account_id])).rows[0];
+      if (existing?.status !== 'posted') throw conflict('deposit_notice_posting_mismatch', 'The verified deposit notice could not be moved to posted status');
+    }
   }
   await notify(client, acct.user_id, 'account', credit ? 'Account credited' : 'Account debited',
     `${credit ? 'Credit' : 'Debit'} of ${amountText} ${adj.currency} posted. Ref ${tx.reference}.`);
@@ -98,7 +104,7 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     // two approvals and left ordinary admin credits pending after the only approver acted.
     let required;
     if (lim && auto > 0n && amt.units <= auto && staff.permissions.has('adjustments.post_small')) required = 0;
-    else if (!lim) required = 1;
+    else if (!lim) required = 2;
     else required = amt.units > dual ? 2 : 1;
     // Deposits always require at least one independent approval, even when small-credit
     // auto-posting is configured. The creator cannot approve their own deposit request.
@@ -128,8 +134,7 @@ export async function approveAdjustment({ staff, id, comment, ip }) {
     const adj = (await client.query('SELECT * FROM account_adjustments WHERE id = $1 FOR UPDATE', [id])).rows[0];
     if (!adj) throw notFound('Adjustment not found');
     if (adj.status !== 'pending_approval') throw conflict('not_pending', `Adjustment is ${adj.status}`);
-    // A staff member may approve their own request when the configured rule requires one approval.
-    // High-value adjustments and deposits still require distinct approvals through approvals_required.
+    if (adj.initiated_by === staff.id) throw forbidden('You cannot approve your own adjustment; an independent staff member must review it');
     const ins = await client.query(
       `INSERT INTO adjustment_approvals (adjustment_id, staff_id, decision, comment) VALUES ($1,$2,'approved',$3) ON CONFLICT DO NOTHING`, [id, staff.id, comment ?? null]);
     if (!ins.rowCount) throw conflict('already_decided', 'You have already reviewed this adjustment');
