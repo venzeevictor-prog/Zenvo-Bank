@@ -113,6 +113,8 @@ test('validation: precision, explanation length, missing idempotency key, closed
   assert.equal((await accountant.client.post('/api/v1/admin/adjustments', adjBody())).body.error.code, 'idempotency_key_required');
   assert.equal((await create(accountant, adjBody({ customerAccountId: uid() }))).status, 404);
   const unverified = await registerCustomer(srv.base, { verify: false, pin: false });
+  await query("UPDATE users SET status='pending_verification' WHERE id=$1", [unverified.userId]);
+  await query("UPDATE customer_accounts SET status='pending' WHERE id=$1", [unverified.account.id]);
   assert.equal((await create(accountant, adjBody({ customerAccountId: unverified.account.id }))).body.error.code, 'account_not_active');
 });
 
