@@ -1,3 +1,5 @@
+/* Standalone public homepage styles */
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fbfcff;font-size:14px}button{cursor:pointer}
 /* ZenvoBank public experience — visual system v2 */
 .z2-home{--z2-ink:#111d36;--z2-blue:#4778f5;--z2-muted:#75819a;background:#fbfcff;color:var(--z2-ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden}
 .z2-notice{height:34px;background:#0d1730;color:#aebbd5;display:flex;align-items:center;justify-content:center;gap:11px;font-size:9px;font-weight:800;letter-spacing:1.5px}
