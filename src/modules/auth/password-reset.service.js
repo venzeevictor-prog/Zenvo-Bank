@@ -1,8 +1,9 @@
-import { withTx } from '../../database/pool.js';
+import { query, withTx } from '../../database/pool.js';
+import argon2 from 'argon2';
 import { audit } from '../../services/audit.js';
 import { sendMail } from '../../services/mailer.js';
 import { config } from '../../config/index.js';
-import { unprocessable } from '../../utils/errors.js';
+import { unauthorized, unprocessable } from '../../utils/errors.js';
 import { hashToken, newToken } from '../../middleware/auth.js';
 import { hashSecret } from './auth.service.js';
 
@@ -54,11 +55,9 @@ export async function resetPassword(token, password, ip) {
 }
 
 export async function changePassword(userId, currentPassword, newPassword, currentSessionId, ip) {
-  const { rows } = await (await import('../../database/pool.js')).query(
+  const { rows } = await query(
     'SELECT password_hash FROM users WHERE id = $1 AND deleted_at IS NULL', [userId]);
-  const argon2 = await import('argon2');
-  if (!rows[0] || !(await argon2.default.verify(rows[0].password_hash, currentPassword).catch(() => false))) {
-    const { unauthorized } = await import('../../utils/errors.js');
+  if (!rows[0] || !(await argon2.verify(rows[0].password_hash, currentPassword).catch(() => false))) {
     throw unauthorized('Current password is incorrect');
   }
   const passwordHash = await hashSecret(newPassword);
