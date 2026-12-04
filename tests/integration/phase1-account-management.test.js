@@ -29,7 +29,8 @@ test('Phase 1: beneficiary can be verified, saved, updated and removed', async (
   assert.equal(own.body.beneficiary.currency, 'NGN');
   assert.equal(own.body.beneficiary.label, 'Supplier');
   const duplicate = await client.post('/api/v1/beneficiaries', { accountIdentifier: recipient.account.public_identifier, label: 'Main supplier' });
-  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.status, 201);
+  assert.equal(duplicate.body.beneficiary.id, own.body.beneficiary.id);
   assert.equal((await client.get('/api/v1/beneficiaries')).body.beneficiaries.length, 1);
   const ownAccount = await client.get('/api/v1/accounts');
   const self = await client.post('/api/v1/beneficiaries', { accountIdentifier: ownAccount.body.accounts[0].public_identifier, label: 'Myself' });
