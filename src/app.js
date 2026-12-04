@@ -36,13 +36,13 @@ export function createApp() {
   });
 
   app.use('/api/v1/webhooks', paymentWebhooksRouter); // Public endpoint; authenticity is enforced by provider signature.
-  app.use('/api/v1/admin', depositStaffRouter);
   app.use('/api/v1', depositCustomerRouter);
   app.use('/api/v1', publicRouter);
   app.use('/api/v1/auth', customerAuthRouter);
   app.use('/api/v1/admin/auth', staffAuthRouter);
   app.use('/api/v1/transfers', transfersRouter);
   app.use('/api/v1/admin', adminRouter);
+  app.use('/api/v1/admin', depositStaffRouter);
   app.use('/api/v1', customerRouter);
   app.use('/api/v1', statementsRouter);
 
