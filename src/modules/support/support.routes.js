@@ -58,6 +58,12 @@ customerSupportRouter.post('/support/conversations',validate(z.object({subject:z
   });
   res.status(201).json(created);
 });
+customerSupportRouter.patch('/support/conversations/:id',validate(z.object({status:z.enum(['open','resolved'])})),async(req,res)=>{
+  if(!id.safeParse(req.params.id).success) throw notFound('Support conversation not found');
+  const current=await ownedConversation(req.params.id,req.user.id);
+  const row=(await query('UPDATE support_conversations SET status=$3,updated_at=now() WHERE id=$1 AND user_id=$2 RETURNING *',[current.id,req.user.id,req.validated.status])).rows[0];
+  res.json({conversation:row});
+});
 customerSupportRouter.get('/support/conversations/:id/messages',async(req,res)=>{
   if(!id.safeParse(req.params.id).success) throw notFound('Support conversation not found');
   await ownedConversation(req.params.id,req.user.id);
