@@ -44,12 +44,12 @@ depositCustomerRouter.post('/deposit-notices', requireUser, validate(noticeSchem
     if (input.method === 'bank_transfer' && !input.sourceBank)
       throw badRequest('source_bank_required', 'Provide the sending bank for a bank transfer');
     const duplicate = (await client.query(
-      'SELECT * FROM customer_deposit_notices WHERE user_id = $1 AND idempotency_key = $2',
-      [req.user.id, key])).rows[0];
+      "SELECT * FROM customer_deposit_notices WHERE (user_id = $1 AND idempotency_key = $2) OR (COALESCE(source_bank, 'CASH') = COALESCE($3, 'CASH') AND source_reference = $4) LIMIT 1",
+      [req.user.id, key, input.sourceBank ?? null, input.sourceReference])).rows[0];
     if (duplicate) {
       const sameAmount = (await client.query('SELECT $1::numeric = $2::numeric AS matches', [duplicate.amount, input.amount])).rows[0].matches;
       const storedDate = duplicate.deposit_date instanceof Date ? duplicate.deposit_date.toISOString().slice(0,10) : String(duplicate.deposit_date).slice(0,10);
-      if (duplicate.customer_account_id !== acct.id || !sameAmount || duplicate.currency !== acct.currency || duplicate.source_reference !== input.sourceReference || duplicate.deposit_method !== input.method)
+      if (duplicate.user_id !== req.user.id || duplicate.customer_account_id !== acct.id || !sameAmount || duplicate.currency !== acct.currency || duplicate.source_reference !== input.sourceReference || duplicate.deposit_method !== input.method)
         throw conflict('deposit_reference_reused', 'This deposit reference has already been used with different details');
       if (duplicate.depositor_name !== input.depositorName || duplicate.source_bank !== (input.sourceBank ?? null) || storedDate !== input.depositDate)
         throw conflict('idempotency_key_reuse', 'This Idempotency-Key was already used with different deposit details');
