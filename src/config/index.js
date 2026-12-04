@@ -2,6 +2,9 @@ import 'dotenv/config';
 
 const env = process.env;
 const nodeEnv = env.NODE_ENV || 'development';
+const databaseCaCert = env.DATABASE_CA_CERT
+  ? env.DATABASE_CA_CERT.replace(/\\n/g, '\n')
+  : undefined;
 
 export const config = {
   env: nodeEnv,
@@ -11,7 +14,7 @@ export const config = {
   logLevel: env.LOG_LEVEL || (nodeEnv === 'test' ? 'silent' : 'info'),
   databaseUrl: env.DATABASE_URL,
   dbSsl: env.DATABASE_SSL === 'true'
-    ? { rejectUnauthorized: env.DATABASE_SSL_REJECT_UNAUTHORIZED !== 'false', ca: env.DATABASE_CA_CERT || undefined }
+    ? { rejectUnauthorized: env.DATABASE_SSL_REJECT_UNAUTHORIZED !== 'false', ...(databaseCaCert ? { ca: databaseCaCert } : {}) }
     : false,
   dbPoolMax: Number(env.DATABASE_POOL_MAX || 10),
   sessionTtlHours: Number(env.SESSION_TTL_HOURS || 12),
