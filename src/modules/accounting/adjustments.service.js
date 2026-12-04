@@ -1,6 +1,7 @@
 import { query, withTx } from '../../database/pool.js';
 import { config } from '../../config/index.js';
 import { audit, notify } from '../../services/audit.js';
+import { sendTransactionEmail } from '../../services/transaction-email.js';
 import { conflict, forbidden, notFound, unprocessable } from '../../utils/errors.js';
 import { DB_SCALE, formatDb, parseAmount, toUnits } from '../../utils/money.js';
 import {
@@ -42,7 +43,7 @@ async function postAdjustment(client, adj, actorStaffId, ip) {
 }
 
 export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
-  return withTx(async (client) => {
+  const result = await withTx(async (client) => {
     const acct = (await lockCustomerAccounts(client, [input.customerAccountId]))[input.customerAccountId];
     const reqHash = hashRequest(input);
     const existing = (await client.query('SELECT * FROM account_adjustments WHERE initiated_by = $1 AND idempotency_key = $2', [staff.id, idempotencyKey])).rows[0];
@@ -103,10 +104,12 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     if (required === 0) adj = await postAdjustment(client, adj, staff.id, ip);
     return { adjustment: adj, replayed: false };
   });
+  if (!result.replayed && result.adjustment.status === 'posted') await emailPostedAdjustment(result.adjustment);
+  return result;
 }
 
 export async function approveAdjustment({ staff, id, comment, ip }) {
-  return withTx(async (client) => {
+  const result = await withTx(async (client) => {
     const adj = (await client.query('SELECT * FROM account_adjustments WHERE id = $1 FOR UPDATE', [id])).rows[0];
     if (!adj) throw notFound('Adjustment not found');
     if (adj.status !== 'pending_approval') throw conflict('not_pending', `Adjustment is ${adj.status}`);
@@ -119,6 +122,14 @@ export async function approveAdjustment({ staff, id, comment, ip }) {
     if (n >= adj.approvals_required) return { adjustment: await postAdjustment(client, adj, staff.id, ip) };
     return { adjustment: adj, approvals: n };
   });
+  if (result.adjustment?.status === 'posted') await emailPostedAdjustment(result.adjustment);
+  return result;
+}
+
+async function emailPostedAdjustment(adj) {
+  const { rows } = await query('SELECT reference FROM financial_transactions WHERE id = $1', [adj.financial_transaction_id]);
+  await sendTransactionEmail({ accountId: adj.customer_account_id, direction: adj.direction, amount: adj.amount,
+    currency: adj.currency, reference: rows[0]?.reference || adj.reference, description: adj.explanation });
 }
 
 export async function rejectAdjustment({ staff, id, reason, ip }) {
