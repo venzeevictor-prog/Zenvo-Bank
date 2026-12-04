@@ -28,7 +28,7 @@ test('customer login requires email OTP before creating a session; wrong passwor
   assert.equal(challenge.body.otpRequired, true);
   assert.ok(challenge.body.challengeId);
   assert.equal(client.jar.zb_session, undefined, 'password alone must not create a session');
-  const invalid = await client.post('/api/v1/auth/login/otp/verify', { challengeId: challenge.body.challengeId, otp: '000000' });
+  const invalid = await client.post('/api/v1/auth/login/otp/verify', { challengeId: challenge.body.challengeId, otp: challenge.body.devOtp === '000000' ? '000001' : '000000' });
   assert.equal(invalid.status, 401);
   const resentTooSoon = await client.post('/api/v1/auth/login/otp/resend', { challengeId: challenge.body.challengeId });
   assert.equal(resentTooSoon.status, 429);
