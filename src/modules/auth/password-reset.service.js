@@ -52,3 +52,22 @@ export async function resetPassword(token, password, ip) {
     return { reset: true, sessionsRevoked: true };
   });
 }
+
+export async function changePassword(userId, currentPassword, newPassword, currentSessionId, ip) {
+  const { rows } = await (await import('../../database/pool.js')).query(
+    'SELECT password_hash FROM users WHERE id = $1 AND deleted_at IS NULL', [userId]);
+  const argon2 = await import('argon2');
+  if (!rows[0] || !(await argon2.default.verify(rows[0].password_hash, currentPassword).catch(() => false))) {
+    const { unauthorized } = await import('../../utils/errors.js');
+    throw unauthorized('Current password is incorrect');
+  }
+  const passwordHash = await hashSecret(newPassword);
+  await withTx(async (client) => {
+    await client.query('UPDATE users SET password_hash = $2, failed_logins = 0, locked_until = NULL, updated_at = now() WHERE id = $1', [userId, passwordHash]);
+    await client.query(`UPDATE user_sessions SET revoked_at = now()
+      WHERE kind = 'customer' AND user_id = $1 AND id <> $2 AND revoked_at IS NULL`, [userId, currentSessionId]);
+    await audit(client, { actorType: 'customer', actorId: userId, action: 'customer.password_changed',
+      entityType: 'user', entityId: userId, ip });
+  });
+  return { changed: true, otherSessionsRevoked: true };
+}
