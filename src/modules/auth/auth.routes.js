@@ -5,6 +5,7 @@ import { config } from '../../config/index.js';
 import { validate } from '../../middleware/validate.js';
 import { clearSessionCookies, requireStaff, requireUser, setSessionCookies } from '../../middleware/auth.js';
 import * as auth from './auth.service.js';
+import * as passwordReset from './password-reset.service.js';
 
 const limiter = rateLimit({ windowMs: 15 * 60_000, limit: 30, standardHeaders: true, legacyHeaders: false,
   skip: () => !config.rateLimitEnabled, message: { error: { code: 'rate_limited', message: 'Too many requests' } } });
@@ -23,6 +24,12 @@ const loginSchema = z.object({ email: z.email(), password: z.string().min(1).max
 
 export const customerAuthRouter = Router();
 customerAuthRouter.use(limiter);
+customerAuthRouter.post('/password/forgot', validate(z.object({ email: z.email().max(254) })), async (req, res) => {
+  res.json(await passwordReset.requestPasswordReset(req.validated.email, req.ip));
+});
+customerAuthRouter.post('/password/reset', validate(z.object({ token: z.string().min(20).max(200), password })), async (req, res) => {
+  res.json(await passwordReset.resetPassword(req.validated.token, req.validated.password, req.ip));
+});
 customerAuthRouter.post('/register', validate(registerSchema), async (req, res) => {
   res.status(201).json(await auth.register(req.validated, req.ip));
 });
