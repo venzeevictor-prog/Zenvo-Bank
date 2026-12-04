@@ -76,6 +76,7 @@ function renderSupportMessage(m){
  let media='';
  if(m.message_type==='image'&&m.attachment_url)media='<a href="'+esc(m.attachment_url)+'" target="_blank" rel="noopener"><img src="'+esc(m.attachment_url)+'" alt="'+esc(m.attachment_name||'Shared image')+'"></a>';
  else if(m.message_type==='voice'&&m.attachment_url)media='<audio controls preload="metadata" src="'+esc(m.attachment_url)+'"></audio>';
+ else if(m.attachment_mime?.startsWith('video/')&&m.attachment_url)media='<video controls preload="metadata" playsinline src="'+esc(m.attachment_url)+'"></video>';
  else if(m.attachment_url)media='<a class="support-file" href="'+esc(m.attachment_url)+'" target="_blank" rel="noopener">▤ '+esc(m.attachment_name||'Download attachment')+' · '+esc(Math.ceil((m.attachment_size||0)/1024))+' KB</a>';
  return '<article class="support-message '+(mine?'mine':'')+'">'+(m.body?'<p>'+esc(m.body)+'</p>':'')+media+'<small>'+(m.sender_type==='staff'?'ZenvoBank support':'You')+' · '+esc(when(m.created_at))+'</small></article>';
 }
