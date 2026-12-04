@@ -93,7 +93,7 @@ export async function createSession(kind, ownerId, ip, userAgent, ttlHours) {
 }
 
 export async function authenticate(table, email, password) {
-  const { rows } = await query(`SELECT * FROM ${table} WHERE lower(btrim(email)) = lower(btrim($1))${table === 'users' ? ' AND deleted_at IS NULL' : ''}`, [email]);
+  const { rows } = await query(`SELECT * FROM ${table} WHERE lower(email) = lower($1)${table === 'users' ? ' AND deleted_at IS NULL' : ''}`, [email]);
   const row = rows[0];
   if (row?.locked_until && row.locked_until > new Date()) throw new AppError(429, 'account_locked', 'Too many failed attempts. Try again later.');
   const ok = await argon2.verify(row?.password_hash ?? await getDummy(), password).catch(() => false);
