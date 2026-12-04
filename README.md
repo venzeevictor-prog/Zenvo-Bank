@@ -18,7 +18,8 @@ This repository contains a backend foundation and a connected web console. It is
 | Admin customer search/detail, account restriction, ledger view, integrity report, audit logs | Implemented |
 | Customer web UI: sign-in, signup, verification, overview, multi-currency accounts, saved beneficiaries, internal transfers, activity, PIN and session/security settings | Initial UI implemented and connected to API |
 | Staff web UI: customer lookup, adjustment requests/approvals, ledger integrity | Initial UI implemented and connected to API |
-| Internal beneficiary management | Implemented |\n| International transfers, FX quotes, provider adapters, provider webhooks | Not implemented |
+| Internal beneficiary management | Implemented |
+| International transfers, FX quotes, provider adapters, provider webhooks | Not implemented |
 | Password reset/change, session listing and remote revocation | Implemented; production email delivery still needs a provider |\n| KYC workflow/provider and phone verification | Not implemented |
 | Live support chat, real-time notifications, email/SMS delivery | Not implemented |
 | Provider/bank reconciliation, transfer limits, velocity controls, sanctions screening | Not implemented |
@@ -74,4 +75,5 @@ Staff: `POST /admin/auth/login`, `GET /admin/auth/me`, `GET /admin/customers`, `
 2. Do not enable live money movement until regulated payment/FX partners, sanctions and fraud checks, transfer limits, reconciliation, incident handling, and compliance obligations are implemented and independently reviewed.
 3. The enabled country and currency lists are starter data, not a legal decision about where the service may operate. Currency-account opening creates a separate empty ledger account; it does not exchange or fund money.
 4. Production staff access requires MFA, which has not been implemented.
-5. Password reset currently exposes a one-time token only in non-production environments for development/testing; production email delivery must be connected and verified.\n6. Railway/Aiven configuration has not been deployed or verified in a live environment.
+5. Password reset currently exposes a one-time token only in non-production environments for development/testing; production email delivery must be connected and verified.
+6. Railway/Aiven configuration has not been deployed or verified in a live environment.
