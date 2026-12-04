@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import rateLimit from 'express-rate-limit';
 import { query, withTx } from '../../database/pool.js';
 import { requireUser } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
@@ -11,6 +12,7 @@ import { lookupRecipient } from '../transfers/internal.service.js';
 import { hashToken, newToken } from '../../middleware/auth.js';
 
 export const accountManagementRouter = Router();
+const passwordResetLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 8, standardHeaders: true, legacyHeaders: false, message: { error: { code: 'rate_limited', message: 'Too many password recovery attempts. Try again later.' } } });
 const customer = Router();
 customer.use(requireUser);
 
@@ -98,7 +100,7 @@ customer.post('/sessions/revoke-others', async (req, res) => {
 });
 
 // Password reset request deliberately returns the same response for known and unknown addresses.
-accountManagementRouter.post('/auth/password/forgot', validate(z.object({ email: z.email().max(254) })), async (req, res) => {
+accountManagementRouter.post('/auth/password/forgot', passwordResetLimiter, validate(z.object({ email: z.email().max(254) })), async (req, res) => {
   const email = req.validated.email.toLowerCase();
   const user = (await query("SELECT id,email FROM users WHERE lower(email)=lower($1) AND deleted_at IS NULL AND status <> 'closed'", [email])).rows[0];
   let devToken;
@@ -115,7 +117,7 @@ accountManagementRouter.post('/auth/password/forgot', validate(z.object({ email:
   res.json(response);
 });
 
-accountManagementRouter.post('/auth/password/reset', validate(z.object({
+accountManagementRouter.post('/auth/password/reset', passwordResetLimiter, validate(z.object({
   token: z.string().min(20).max(200),
   password: z.string().min(12).max(128),
 })), async (req, res) => {
