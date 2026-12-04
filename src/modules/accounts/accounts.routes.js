@@ -76,7 +76,7 @@ customerRouter.get('/accounts/:id/transactions', validate(page, 'query'), async 
   const dec = (await query('SELECT decimals FROM currencies WHERE code = $1', [a.currency])).rows[0].decimals;
   const { limit, offset } = req.validatedQuery;
   const { rows } = await query(
-    `SELECT t.reference, t.type, t.status, t.description, t.currency, t.is_test, t.created_at,
+    `SELECT t.reference, t.type, t.status, t.description, t.currency, t.is_test, COALESCE(t.effective_at, t.created_at) AS created_at,
             CASE p.direction WHEN 'C' THEN 'credit' ELSE 'debit' END AS direction, p.amount
        FROM ledger_postings p
        JOIN journal_entries j ON j.id = p.journal_entry_id
@@ -87,7 +87,7 @@ customerRouter.get('/accounts/:id/transactions', validate(page, 'query'), async 
 
 async function ownTransaction(req) {
   const { rows } = await query(
-    `SELECT t.*, c.decimals, fa.user_id AS from_user, ta.user_id AS to_user,
+    `SELECT t.*, COALESCE(t.effective_at, t.created_at) AS display_date, c.decimals, fa.user_id AS from_user, ta.user_id AS to_user,
             fa.public_identifier AS from_ident, ta.public_identifier AS to_ident,
             (SELECT full_name FROM user_profiles WHERE user_id = fa.user_id) AS from_name,
             (SELECT full_name FROM user_profiles WHERE user_id = ta.user_id) AS to_name
@@ -106,7 +106,7 @@ function shape(t, userId) {
     reference: t.reference, type: t.type, status: t.status,
     direction: outgoing ? 'debit' : 'credit',
     amount: formatDb(t.amount, t.decimals), currency: t.currency, fee: formatDb('0', t.decimals),
-    description: t.description, created_at: t.created_at, is_test: t.is_test,
+    description: t.description, created_at: t.display_date, is_test: t.is_test,
     counterparty: cp.name ? { name: maskName(cp.name), account: cp.ident.slice(0, 4) + '****' + cp.ident.slice(-3) } : { name: 'ZenvoBank' },
   };
 }
