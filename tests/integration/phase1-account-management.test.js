@@ -16,7 +16,7 @@ test('Phase 1: customer can open one account per enabled currency', async () => 
   assert.equal(opened.body.account.currency, 'USD');
   assert.equal(opened.body.account.status, 'active');
   assert.equal((await client.post('/api/v1/accounts', { currency: 'USD' })).status, 409);
-  assert.equal((await client.post('/api/v1/accounts', { currency: 'ZZZ' })).status, 400);
+  assert.equal((await client.post('/api/v1/accounts', { currency: 'ZZZ' })).status, 422);
   const accounts = await client.get('/api/v1/accounts');
   assert.deepEqual(accounts.body.accounts.map(a => a.currency).sort(), ['NGN', 'USD']);
 });
