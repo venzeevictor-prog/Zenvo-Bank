@@ -24,6 +24,16 @@ test('countries endpoint lists only onboarding-enabled countries with their defa
 
 test('login: cookies are HttpOnly + SameSite=Strict; wrong password is generic; logout revokes the session', async () => {
   const { client, email } = await registerCustomer(srv.base);
+  const challenge = await client.post('/api/v1/auth/login', { email, password: PASSWORD });
+  assert.equal(challenge.body.otpRequired, true);
+  assert.ok(challenge.body.challengeId);
+  assert.equal(client.jar.zb_session, undefined, 'password alone must not create a session');
+  const invalid = await client.post('/api/v1/auth/login/otp/verify', { challengeId: challenge.body.challengeId, otp: '000000' });
+  assert.equal(invalid.status, 401);
+  const resentTooSoon = await client.post('/api/v1/auth/login/otp/resend', { challengeId: challenge.body.challengeId });
+  assert.equal(resentTooSoon.status, 429);
+  const accepted = await client.post('/api/v1/auth/login/otp/verify', { challengeId: challenge.body.challengeId, otp: challenge.body.devOtp });
+  assert.equal(accepted.status, 200);
   assert.match(client.lastSetCookie.zb_session, /HttpOnly/i);
   assert.match(client.lastSetCookie.zb_session, /SameSite=Strict/i);
   const bad = await new Client(srv.base).post('/api/v1/auth/login', { email, password: 'wrong-password-123' });
