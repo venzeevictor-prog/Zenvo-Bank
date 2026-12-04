@@ -39,7 +39,7 @@ export async function requireUser(req, _res, next) {
     [hashToken(token)]);
   if (!rows[0] || rows[0].status === 'closed') throw unauthorized();
   checkCsrf(req, 'customer');
-  if (rows[0].must_change_password && !['/me/password', '/logout'].includes(req.path)) {
+  if (rows[0].must_change_password && !['/me', '/me/password', '/logout'].includes(req.path)) {
     throw forbidden('You must change your temporary password before using your account');
   }
   req.user = rows[0];
