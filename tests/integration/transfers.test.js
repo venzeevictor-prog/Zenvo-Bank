@@ -53,6 +53,8 @@ test('transfer guards: PIN, funds, validation, same account, cross-currency, mis
 
 test('restricted or unverified accounts cannot send or receive', async () => {
   const unverified = await registerCustomer(srv.base, { verify: false });
+  await query("UPDATE users SET status='pending_verification' WHERE id=$1", [unverified.userId]);
+  await query("UPDATE customer_accounts SET status='pending' WHERE id=$1", [unverified.account.id]);
   assert.equal((await send(unverified, b, '1.00')).body.error.code, 'account_not_active');
   assert.equal((await send(a, unverified, '1.00')).body.error.code, 'recipient_not_active');
   const ops = await createStaff(srv.base, ['operations_admin']);
