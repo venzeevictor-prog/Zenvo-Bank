@@ -104,7 +104,7 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     // two approvals and left ordinary admin credits pending after the only approver acted.
     let required;
     if (lim && auto > 0n && amt.units <= auto && staff.permissions.has('adjustments.post_small')) required = 0;
-    else if (!lim) required = 2;
+    else if (!lim) required = 1;
     else required = amt.units > dual ? 2 : 1;
     // Deposits always require at least one independent approval, even when small-credit
     // auto-posting is configured. The creator cannot approve their own deposit request.
