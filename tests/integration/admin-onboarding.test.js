@@ -28,17 +28,17 @@ test('authorized admin provisions customer and active bank account; first login 
   const login = await customer.post('/api/v1/auth/login', { email, password: PASSWORD });
   assert.equal(login.status, 200);
   assert.equal(login.body.user.mustChangePassword, true);
-  assert.equal((await customer.post('/api/v1/accounts', { currency: 'USD' })).status, 404,
-    'customers cannot open their own bank accounts');
-  const extra = await admin.client.post('/api/v1/admin/customers/' + created.body.user.id + '/accounts', { currency: 'USD' });
-  assert.equal(extra.status, 201, JSON.stringify(extra.body));
-  assert.equal(extra.body.account.currency, 'USD');
   assert.equal((await customer.get('/api/v1/me')).status, 403);
   const changed = await customer.post('/api/v1/me/password', {
     currentPassword: PASSWORD, newPassword: 'New-Strong-Customer-Password-28'
   });
   assert.equal(changed.status, 200);
   assert.equal((await customer.get('/api/v1/me')).status, 200);
+  assert.equal((await customer.post('/api/v1/accounts', { currency: 'USD' })).status, 404,
+    'customers cannot open their own bank accounts');
+  const extra = await admin.client.post('/api/v1/admin/customers/' + created.body.user.id + '/accounts', { currency: 'USD' });
+  assert.equal(extra.status, 201, JSON.stringify(extra.body));
+  assert.equal(extra.body.account.currency, 'USD');
 });
 
 test('only Super Admin can create staff administrators, and cannot assign another super_admin', async () => {
