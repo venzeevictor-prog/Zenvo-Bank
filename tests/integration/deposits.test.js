@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, registerCustomer, createStaff, balanceOf } from '../helpers.js';
+import { startServer, registerCustomer, createStaff, setLimits, balanceOf } from '../helpers.js';
 
 test('customer cash/bank deposit notice is not credited until staff verification and approval', async (t) => {
   const server = await startServer();
   t.after(server.close);
+  await setLimits('NGN', '0', '0');
   const customer = await registerCustomer(server.base);
   const accountant = await createStaff(server.base, ['accountant']);
   const approver = await createStaff(server.base, ['accounting_approver']);
