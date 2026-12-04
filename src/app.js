@@ -37,9 +37,9 @@ export function createApp() {
   app.use('/api/v1/auth', customerAuthRouter);
   app.use('/api/v1/admin/auth', staffAuthRouter);
   app.use('/api/v1/transfers', transfersRouter);
-  app.use('/api/v1', statementsRouter);
   app.use('/api/v1/admin', adminRouter);
   app.use('/api/v1', customerRouter);
+  app.use('/api/v1', statementsRouter);
 
   app.use(express.static(fileURLToPath(new URL('../public/', import.meta.url)), { index: 'index.html', maxAge: config.isProd ? '1h' : 0 }));
 
