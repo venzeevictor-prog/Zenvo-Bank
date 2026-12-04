@@ -192,7 +192,7 @@ customerRouter.post('/sessions/revoke-others', async (req, res) => {
   const { rowCount } = await query(
     "UPDATE user_sessions SET revoked_at = now() WHERE kind = 'customer' AND user_id = $1 AND id <> $2 AND revoked_at IS NULL AND expires_at > now()",
     [req.user.id, req.user.session_id]);
-  await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip, details) VALUES ('customer',$1,'customer.other_sessions_revoked','user',$1,$2,$3)",
+  await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip, details) VALUES ('customer',$1,'customer.other_sessions_revoked','user',$1::text,$2,$3)",
     [req.user.id, req.ip, JSON.stringify({ count: rowCount })]);
   res.json({ revoked: rowCount });
 });
