@@ -83,7 +83,7 @@ export async function verifyEmail(token) {
   });
 }
 
-async function createSession(kind, ownerId, ip, userAgent, ttlHours) {
+export async function createSession(kind, ownerId, ip, userAgent, ttlHours) {
   const token = newToken();
   await query(
     `INSERT INTO user_sessions (kind, user_id, staff_id, token_hash, ip, user_agent, expires_at)
@@ -92,7 +92,7 @@ async function createSession(kind, ownerId, ip, userAgent, ttlHours) {
   return { token, ttlMs: ttlHours * 3_600_000 };
 }
 
-async function authenticate(table, email, password) {
+export async function authenticate(table, email, password) {
   const { rows } = await query(`SELECT * FROM ${table} WHERE lower(email) = lower($1)${table === 'users' ? ' AND deleted_at IS NULL' : ''}`, [email]);
   const row = rows[0];
   if (row?.locked_until && row.locked_until > new Date()) throw new AppError(429, 'account_locked', 'Too many failed attempts. Try again later.');
@@ -110,10 +110,10 @@ async function authenticate(table, email, password) {
 
 export async function loginCustomer({ email, password }, ip, ua) {
   const user = await authenticate('users', email, password);
-  if (user.status === 'closed') throw unauthorized('Invalid email or password');
-  const session = await createSession('customer', user.id, ip, ua, config.sessionTtlHours);
-  await query(`INSERT INTO audit_logs (actor_type, actor_id, action, ip) VALUES ('customer',$1,'customer.login',$2)`, [user.id, ip]);
-  return { user: { id: user.id, email: user.email, status: user.status, mustChangePassword: Boolean(user.must_change_password) }, session };
+  if (user.status === 'closed' || user.status === 'restricted') throw unauthorized('Invalid email or password');
+  const { createLoginChallenge } = await import('./login-otp.service.js');
+  const challenge = await createLoginChallenge(user, ip, ua);
+  return { user: { id: user.id, email: user.email, status: user.status }, ...challenge };
 }
 
 export async function loginStaff({ email, password }, ip, ua) {
