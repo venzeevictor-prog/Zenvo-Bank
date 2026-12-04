@@ -43,7 +43,7 @@ export async function resetPassword(token, password, ip) {
     const tokenRow = rows[0];
     const passwordHash = await hashSecret(password);
     await client.query(
-      `UPDATE users SET password_hash = $2, failed_logins = 0, locked_until = NULL, updated_at = now()
+      `UPDATE users SET password_hash = $2, must_change_password = false, failed_logins = 0, locked_until = NULL, updated_at = now()
         WHERE id = $1 AND deleted_at IS NULL`, [tokenRow.user_id, passwordHash]);
     await client.query('UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [tokenRow.user_id]);
     await client.query(`UPDATE user_sessions SET revoked_at = now()
