@@ -63,6 +63,21 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     if (config.isProd && acct.is_test) throw forbidden('Test accounts cannot be adjusted in production');
 
     const amt = parseAmount(input.amount, acct.decimals);
+    if (reason.code === 'DEPOSIT_CONFIRMED') {
+      if (!input.depositNoticeId) {
+        if (!input.externalReference) throw unprocessable('deposit_request_required', 'A customer-submitted deposit notice is required before crediting a deposit');
+        throw unprocessable('deposit_notice_required', 'A customer-submitted deposit notice is required; staff cannot credit directly');
+      }
+      const notice = (await client.query(
+        "SELECT * FROM customer_deposit_notices WHERE id = $1 AND status = 'verifying' AND verified_by = $2 FOR UPDATE",
+        [input.depositNoticeId, staff.id])).rows[0];
+      if (!notice) throw unprocessable('deposit_not_verified', 'Deposit notice must be in the staff verification workflow');
+      if (notice.customer_account_id !== acct.id || notice.currency !== acct.currency ||
+          toUnits(notice.amount) !== amt.units || notice.source_reference !== input.externalReference)
+        throw unprocessable('deposit_details_mismatch', 'Deposit notice, account, amount, currency and source reference must match');
+    } else if (input.depositNoticeId) {
+      throw unprocessable('unexpected_deposit_notice', 'Deposit notice ID is only valid for a verified deposit');
+    }
     if (input.direction === 'debit') {
       const bal = await getBalances(client, acct.id);
       if (amt.units > bal._units.available) throw unprocessable('insufficient_funds', 'Insufficient available funds for debit adjustment');
@@ -73,6 +88,7 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     let required;
     if (auto > 0n && amt.units <= auto && staff.permissions.has('adjustments.post_small')) required = 0;
     else required = amt.units > dual ? 2 : 1;
+    if (reason.code === 'DEPOSIT_CONFIRMED') required = Math.max(1, required); // independent approval is mandatory for all deposits
 
     const { rows } = await client.query(
       `INSERT INTO account_adjustments
