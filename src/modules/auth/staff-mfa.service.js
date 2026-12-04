@@ -22,7 +22,10 @@ export async function createStaffLoginChallenge(staff, ip, userAgent) {
     await audit(client, { actorType: 'staff', actorId: staff.id, action: staff.mfa_enabled ? 'staff.login_otp_requested' : 'staff.mfa_enrolment_started', entityType: 'staff_user', entityId: staff.id, ip });
   });
   const delivery = await sendMail({ to: staff.email, template: 'staff-login-otp', data: { code: otp, enrolment: !staff.mfa_enabled } });
-  if (!delivery.sent && config.isProd) throw new AppError(503, 'mfa_delivery_failed', 'We could not send your staff verification code. Check the Resend configuration and try again.');
+  if (!delivery.sent && config.isProd) {
+    await query("UPDATE staff_login_otp_challenges SET used_at = now() WHERE challenge_hash = $1 AND used_at IS NULL", [hashToken(challengeId)]);
+    throw new AppError(503, 'mfa_delivery_failed', 'We could not send your staff verification code. Check the Resend configuration and try again.');
+  }
   return { mfaRequired: true, mfaEnrolment: !staff.mfa_enabled, challengeId, ...(config.exposeDevTokens ? { devOtp: otp } : {}) };
 }
 
@@ -64,6 +67,9 @@ export async function resendStaffLoginChallenge(challengeId) {
     return c.email;
   });
   const delivery = await sendMail({ to: result, template: 'staff-login-otp', data: { code: otp, enrolment: false } });
-  if (!delivery.sent && config.isProd) throw new AppError(503, 'mfa_delivery_failed', 'Verification email could not be delivered');
+  if (!delivery.sent && config.isProd) {
+    await query("UPDATE staff_login_otp_challenges SET used_at = now() WHERE challenge_hash = $1 AND used_at IS NULL", [hashToken(challengeId)]);
+    throw new AppError(503, 'mfa_delivery_failed', 'Verification email could not be delivered');
+  }
   return { sent: true, ...(config.exposeDevTokens ? { devOtp: otp } : {}) };
 }
