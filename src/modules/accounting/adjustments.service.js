@@ -35,6 +35,13 @@ async function postAdjustment(client, adj, actorStaffId, ip) {
   const { rows } = await client.query(
     `UPDATE account_adjustments SET status = 'posted', financial_transaction_id = $2, decided_at = now(), updated_at = now() WHERE id = $1 RETURNING *`,
     [adj.id, tx.id]);
+  if (adj.reason_code === 'DEPOSIT_CONFIRMED') {
+    const notice = await client.query(
+      `UPDATE customer_deposit_notices SET status = 'posted', updated_at = now()
+        WHERE adjustment_id = $1 AND status IN ('verifying', 'awaiting_approval')`,
+      [adj.id]);
+    if (notice.rowCount !== 1) throw conflict('deposit_notice_posting_mismatch', 'The verified deposit notice could not be moved to posted status');
+  }
   await notify(client, acct.user_id, 'account', credit ? 'Account credited' : 'Account debited',
     `${credit ? 'Credit' : 'Debit'} of ${amountText} ${adj.currency} posted. Ref ${tx.reference}.`);
   await audit(client, { actorType: 'staff', actorId: actorStaffId, action: 'adjustment.posted', entityType: 'account_adjustment', entityId: adj.id, ip,
@@ -86,10 +93,16 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     const lim = (await client.query('SELECT auto_post_limit, dual_approval_limit FROM adjustment_limits WHERE currency = $1', [acct.currency])).rows[0];
     const auto = lim ? toUnits(lim.auto_post_limit) : 0n;
     const dual = lim ? toUnits(lim.dual_approval_limit) : 0n;
+    // No configured limit means the normal one-person approval workflow.
+    // Previously dual defaulted to zero, which made every positive adjustment require
+    // two approvals and left ordinary admin credits pending after the only approver acted.
     let required;
-    if (auto > 0n && amt.units <= auto && staff.permissions.has('adjustments.post_small')) required = 0;
+    if (lim && auto > 0n && amt.units <= auto && staff.permissions.has('adjustments.post_small')) required = 0;
+    else if (!lim) required = 1;
     else required = amt.units > dual ? 2 : 1;
-    if (reason.code === 'DEPOSIT_CONFIRMED') required = Math.max(1, required); // independent approval is mandatory for all deposits
+    // Deposits always require at least one independent approval, even when small-credit
+    // auto-posting is configured. The creator cannot approve their own deposit request.
+    if (reason.code === 'DEPOSIT_CONFIRMED') required = Math.max(1, required);
 
     const { rows } = await client.query(
       `INSERT INTO account_adjustments
@@ -104,7 +117,9 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     if (required === 0) adj = await postAdjustment(client, adj, staff.id, ip);
     return { adjustment: adj, replayed: false };
   });
-  if (!result.replayed && result.adjustment.status === 'posted') await emailPostedAdjustment(result.adjustment);
+  if (!result.replayed && result.adjustment.status === 'posted') {
+    result.email = await emailPostedAdjustment(result.adjustment);
+  }
   return result;
 }
 
@@ -123,13 +138,15 @@ export async function approveAdjustment({ staff, id, comment, ip }) {
     if (n >= adj.approvals_required) return { adjustment: await postAdjustment(client, adj, staff.id, ip) };
     return { adjustment: adj, approvals: n };
   });
-  if (result.adjustment?.status === 'posted') await emailPostedAdjustment(result.adjustment);
+  if (result.adjustment?.status === 'posted') {
+    result.email = await emailPostedAdjustment(result.adjustment);
+  }
   return result;
 }
 
 async function emailPostedAdjustment(adj) {
   const { rows } = await query('SELECT reference FROM financial_transactions WHERE id = $1', [adj.financial_transaction_id]);
-  await sendTransactionEmail({ accountId: adj.customer_account_id, direction: adj.direction, amount: adj.amount,
+  return sendTransactionEmail({ accountId: adj.customer_account_id, direction: adj.direction, amount: adj.amount,
     currency: adj.currency, reference: rows[0]?.reference || adj.reference, description: adj.explanation });
 }
 
