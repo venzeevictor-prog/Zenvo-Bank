@@ -109,7 +109,8 @@ depositStaffRouter.post('/deposit-notices/:id/verify', requirePermission('adjust
           reasonCode: 'DEPOSIT_CONFIRMED',
           explanation: 'Verified customer deposit. ' + req.validated.verificationNote,
           internalReference: claim.reference, externalReference: claim.source_reference,
-          evidenceRef: claim.evidence_ref ?? undefined
+          evidenceRef: claim.evidence_ref ?? undefined,
+          depositNoticeId: claim.id
         }
       });
       const adjustmentStatus = (await query('SELECT status FROM account_adjustments WHERE id = $1', [result.adjustment.id])).rows[0]?.status;
