@@ -28,7 +28,7 @@ test('customer cash/bank deposit notice is not credited until staff verification
   assert.deepEqual(await balanceOf(customer.client, accountId), before);
 
   const replay = await customer.client.post('/api/v1/deposit-notices', payload, { 'idempotency-key': 'deposit-notice-001' });
-  assert.equal(replay.status, 200);
+  assert.equal(replay.status, 200, JSON.stringify(replay.body));
   assert.equal(replay.body.replayed, true);
 
   const verified = await accountant.client.post(
