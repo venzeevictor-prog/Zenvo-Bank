@@ -35,6 +35,10 @@ test('Phase 1 customer account, beneficiary, session and password workflows', as
     const removed = await owner.client.req('DELETE', '/api/v1/beneficiaries/' + beneficiary.body.beneficiary.id);
     assert.equal(removed.status, 204);
 
+    const display = await owner.client.post('/api/v1/me/display-currency', { currency: 'USD' });
+    assert.equal(display.status, 200);
+    assert.equal((await owner.client.get('/api/v1/me')).body.display_currency, 'USD');
+
     const secondDevice = new Client(server.base);
     const login = await secondDevice.post('/api/v1/auth/login', { email: owner.email, password: PASSWORD });
     assert.equal(login.status, 200);
