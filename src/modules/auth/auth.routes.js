@@ -13,7 +13,7 @@ const limiter = rateLimit({ windowMs: 15 * 60_000, limit: 30, standardHeaders: t
   skip: () => !config.rateLimitEnabled, message: { error: { code: 'rate_limited', message: 'Too many requests' } } });
 
 const password = z.string().min(12).max(128);
-const loginSchema = z.object({ email: z.email().trim().transform(v => v.toLowerCase()), password: z.string().min(1).max(128) });
+const loginSchema = z.object({ email: z.email(), password: z.string().min(1).max(128) });
 
 export const customerAuthRouter = Router();
 customerAuthRouter.use(limiter);
@@ -22,7 +22,7 @@ const registrationDisabled = (_req, res) => res.status(404).json({
 });
 customerAuthRouter.all('/register', registrationDisabled);
 customerAuthRouter.all('/verify-email', registrationDisabled);
-customerAuthRouter.post('/password/forgot', validate(z.object({ email: z.email().trim().transform(v => v.toLowerCase()).max(254) })), async (req, res) => {
+customerAuthRouter.post('/password/forgot', validate(z.object({ email: z.email().max(254) })), async (req, res) => {
   res.json(await passwordReset.requestPasswordReset(req.validated.email, req.ip));
 });
 customerAuthRouter.post('/password/reset', validate(z.object({ token: z.string().min(20).max(200), password })), async (req, res) => {
