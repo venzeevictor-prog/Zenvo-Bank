@@ -53,6 +53,30 @@ adminRouter.post('/customers', requirePermission('customers.create'), validate(c
   res.status(201).json({ ...created, mustChangePassword: true });
 });
 
+// Additional currency accounts are also provisioned by authorized staff, never self-opened by customers.
+adminRouter.post('/customers/:id/accounts', requirePermission('customers.create'),
+  validate(z.object({ currency: z.string().length(3).transform(v => v.toUpperCase()) }),), async (req, res) => {
+    if (!z.uuid().safeParse(req.params.id).success) throw notFound('Customer not found');
+    const account = await withTx(async client => {
+      const user = (await client.query(
+        "SELECT id FROM users WHERE id=$1 AND deleted_at IS NULL AND status <> 'closed' FOR UPDATE", [req.params.id])).rows[0];
+      if (!user) throw notFound('Customer not found');
+      const currency = (await client.query('SELECT code FROM currencies WHERE code=$1 AND enabled=true', [req.validated.currency])).rows[0];
+      if (!currency) throw badRequest('currency_unavailable', 'This currency is not enabled');
+      try {
+        const created = await openCustomerAccount(client, user.id, currency.code);
+        await client.query("UPDATE customer_accounts SET status='active',updated_at=now() WHERE id=$1", [created.id]);
+        await audit(client, { actorType: 'staff', actorId: req.staff.id, action: 'customer.currency_account_created',
+          entityType: 'customer_account', entityId: created.id, ip: req.ip, details: { userId: user.id, currency: currency.code } });
+        return { ...created, status: 'active' };
+      } catch (error) {
+        if (error.code === '23505') throw conflict('currency_account_exists', 'Customer already has an account in this currency');
+        throw error;
+      }
+    });
+    res.status(201).json({ account });
+  });
+
 // Only a Super Admin may create staff/admin identities. The app cannot create another Super Admin.
 adminRouter.post('/staff', async (req, res) => {
   if (!req.staff.roleCodes.has('super_admin')) throw forbidden('Only the Super Admin can create administrators');
