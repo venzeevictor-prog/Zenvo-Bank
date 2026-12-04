@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#101d36">
 <meta name="description" content="ZenvoBank — a digital banking platform in development. Explore the account experience and sign in to your provisioned account.">
 <title>ZenvoBank — Digital Banking Platform</title>
-<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/homepage.css"><script src="/homepage.js" defer></script>
+<link rel="stylesheet" href="/homepage.css"><script src="/homepage.js" defer></script>
 </head>
 <body>
 <main id="home" class="public-home z2-home">
@@ -13,14 +13,14 @@
   <header class="z2-header">
     <a class="z2-brand" href="#top" aria-label="ZenvoBank home"><span class="z2-symbol">z<span>.</span></span><span>zenvo<span>bank</span></span></a>
     <nav class="z2-nav" aria-label="Main navigation"><a href="#experience">Experience</a><a href="#capabilities">Capabilities</a><a href="#security">Security</a><a href="#questions">Questions</a></nav>
-    <div class="z2-head-actions"><button class="z2-login" onclick="window.location.href='/login'">Customer login</button><button class="z2-signin" onclick="window.location.href='/login'">Sign in <span>↗</span></button><button class="z2-menu" id="site-menu" aria-label="Open menu">☰</button></div>
+    <div class="z2-head-actions"><button class="z2-login" data-login>Customer login</button><button class="z2-signin" data-login>Sign in <span>↗</span></button><button class="z2-menu" id="site-menu" aria-label="Open menu">☰</button></div>
   </header>
   <section class="z2-hero" id="top">
     <div class="z2-hero-glow"></div>
     <div class="z2-hero-copy"><div class="z2-eyebrow"><span>01</span> A CLEARER VIEW OF YOUR MONEY</div>
       <h1>Banking should<br>feel <em>straightforward.</em></h1>
       <p>Bring your account information, transaction activity and everyday account tools into one considered digital experience.</p>
-      <div class="z2-actions"><button class="z2-signin z2-signin-big" onclick="window.location.href='/login'">Sign in to ZenvoBank <span>↗</span></button><a href="#experience" class="z2-explore">Discover the experience <span>↓</span></a></div>
+      <div class="z2-actions"><button class="z2-signin z2-signin-big" data-login>Sign in to ZenvoBank <span>↗</span></button><a href="#experience" class="z2-explore">Discover the experience <span>↓</span></a></div>
       <div class="z2-access-note"><span class="z2-shield">⌑</span><span><b>Access by invitation</b><small>Customer accounts are created by authorised staff. No public sign-up.</small></span></div>
     </div>
     <div class="z2-stage" aria-label="Illustrative preview of the ZenvoBank account interface">
@@ -39,7 +39,7 @@
     <article class="z2-exp-card"><div class="z2-card-index">02 / INTERNAL TRANSFERS</div><div class="z2-exp-visual z2-transfer-visual"><div class="z2-transfer-node">YOUR<br>ACCOUNT</div><div class="z2-transfer-arrow">↗</div><div class="z2-transfer-node">ZENVO<br>ACCOUNT</div></div><h3>Move between<br>eligible accounts.</h3><p>Review recipient details and make supported same-currency transfers between ZenvoBank accounts.</p></article>
     <article class="z2-exp-card"><div class="z2-card-index">03 / ACCOUNT ACTIVITY</div><div class="z2-exp-visual z2-ledger-visual"><div><span>RECENT ACTIVITY</span><b>▤</b></div><i></i><i></i><i></i><i></i></div><h3>Keep every entry<br>in perspective.</h3><p>Review credits and debits, open transaction details, and download account statements.</p></article></div>
   </section>
-  <section class="z2-tools" id="capabilities"><div class="z2-tools-copy"><div class="z2-eyebrow"><span>03</span> USEFUL BY DESIGN</div><h2>Everyday tools.<br><em>Thoughtfully arranged.</em></h2><p>Practical controls help you manage recipients, review records and keep track of account access.</p><button class="z2-ghost" onclick="window.location.href='/login'">Explore your workspace <span>↗</span></button></div><div class="z2-tools-list">
+  <section class="z2-tools" id="capabilities"><div class="z2-tools-copy"><div class="z2-eyebrow"><span>03</span> USEFUL BY DESIGN</div><h2>Everyday tools.<br><em>Thoughtfully arranged.</em></h2><p>Practical controls help you manage recipients, review records and keep track of account access.</p><button class="z2-ghost" data-login>Explore your workspace <span>↗</span></button></div><div class="z2-tools-list">
     <div><span>01</span><section><b>Saved beneficiaries</b><small>Manage recipients for supported internal transfers.</small></section><i>↗</i></div>
     <div><span>02</span><section><b>Statements and receipts</b><small>Access downloadable records of account activity.</small></section><i>↗</i></div>
     <div><span>03</span><section><b>Session management</b><small>Review active sessions and revoke access to other devices.</small></section><i>↗</i></div>
@@ -55,6 +55,6 @@
     <details><summary>Are cards, FX or international payments available?<span>+</span></summary><p>No. Card issuing, foreign-exchange execution and international payment services are not currently connected.</p></details>
     <details><summary>How do I sign in?<span>+</span></summary><p>If an authorised staff member has created an account for you, use the customer login and the credentials issued to you.</p></details>
   </div></section>
-  <section class="z2-last"><div><div class="z2-eyebrow"><span>ZENVO BANK</span></div><h2>Your account.<br><em>Your perspective.</em></h2><p>Already have access? Sign in to your ZenvoBank workspace.</p></div><button class="z2-signin z2-signin-big" onclick="window.location.href='/login'">Customer sign in <span>↗</span></button></section>
-  <footer class="z2-footer"><div class="z2-footer-main"><a class="z2-brand z2-brand-light" href="#top"><span class="z2-symbol">z<span>.</span></span><span>zenvo<span>bank</span></span></a><p>A digital banking platform in development.</p><button onclick="window.location.href='/login'">Customer login ↗</button></div><div class="z2-footer-bottom"><span>© <span id="home-year"></span> ZenvoBank</span><span>Platform preview · Not available for real-world banking</span><a href="#top">Back to top ↑</a></div><p class="z2-disclaimer">ZenvoBank is a developing software platform, not a representation that a licensed bank or regulated deposit-taking service is operating. No real deposits or payments should be made. Any future financial service will depend on appropriate licensing, regulatory approvals, operational readiness and provider integrations.</p></footer>
+  <section class="z2-last"><div><div class="z2-eyebrow"><span>ZENVO BANK</span></div><h2>Your account.<br><em>Your perspective.</em></h2><p>Already have access? Sign in to your ZenvoBank workspace.</p></div><button class="z2-signin z2-signin-big" data-login>Customer sign in <span>↗</span></button></section>
+  <footer class="z2-footer"><div class="z2-footer-main"><a class="z2-brand z2-brand-light" href="#top"><span class="z2-symbol">z<span>.</span></span><span>zenvo<span>bank</span></span></a><p>A digital banking platform in development.</p><button data-login>Customer login ↗</button></div><div class="z2-footer-bottom"><span>© <span id="home-year"></span> ZenvoBank</span><span>Platform preview · Not available for real-world banking</span><a href="#top">Back to top ↑</a></div><p class="z2-disclaimer">ZenvoBank is a developing software platform, not a representation that a licensed bank or regulated deposit-taking service is operating. No real deposits or payments should be made. Any future financial service will depend on appropriate licensing, regulatory approvals, operational readiness and provider integrations.</p></footer>
 </main>
