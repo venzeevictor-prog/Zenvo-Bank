@@ -52,7 +52,6 @@ export async function requireStaff(req, _res, next) {
   const { rows } = await query(
     `SELECT s.id AS session_id, st.id, st.email, st.full_name,
             COALESCE(array_agg(DISTINCT rp.permission_code) FILTER (WHERE rp.permission_code IS NOT NULL), '{}') AS permissions,
-            COALESCE(array_agg(DISTINCT r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS role_codes,
             COALESCE(array_agg(DISTINCT r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS role_codes
        FROM user_sessions s
        JOIN staff_users st ON st.id = s.staff_id AND st.status = 'active'
