@@ -208,10 +208,6 @@ adminRouter.get('/adjustment-reasons', requirePermission('adjustments.create'), 
   res.json({ reasons: (await query('SELECT code, name, direction, requires_external_reference FROM adjustment_reasons WHERE enabled = true ORDER BY direction, name')).rows });
 });
 
-adminRouter.get('/adjustment-reasons', requirePermission('adjustments.create'), async (_req, res) => {
-  res.json({ reasons: (await query('SELECT code, name, direction, requires_external_reference FROM adjustment_reasons WHERE enabled = true ORDER BY direction, name')).rows });
-});
-
 adminRouter.get('/adjustment-accounts', requirePermission('adjustments.create'),
   validate(page.extend({ q: z.string().trim().min(2).max(100) }), 'query'), async (req, res) => {
     const { q, limit, offset } = req.validatedQuery;
