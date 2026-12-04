@@ -32,6 +32,12 @@ test('customer cash/bank deposit notice is not credited until staff verification
   assert.equal(replay.status, 200);
   assert.equal(replay.body.replayed, true);
 
+  const otherCustomer = await registerCustomer(server.base);
+  const reusedReference = await otherCustomer.client.post('/api/v1/deposit-notices', {
+    ...payload, customerAccountId: otherCustomer.account.id
+  }, { 'idempotency-key': 'deposit-notice-002' });
+  assert.equal(reusedReference.status, 409, 'the same bank reference cannot be credited to a second customer');
+
   const verified = await accountant.client.post(
     '/api/v1/admin/deposit-notices/' + submitted.body.notice.id + '/verify',
     { verificationNote: 'Matched the incoming transfer against the bank statement.' }
