@@ -113,7 +113,7 @@ export async function loginCustomer({ email, password }, ip, ua) {
   if (user.status === 'closed') throw unauthorized('Invalid email or password');
   const session = await createSession('customer', user.id, ip, ua, config.sessionTtlHours);
   await query(`INSERT INTO audit_logs (actor_type, actor_id, action, ip) VALUES ('customer',$1,'customer.login',$2)`, [user.id, ip]);
-  return { user: { id: user.id, email: user.email, status: user.status }, session };
+  return { user: { id: user.id, email: user.email, status: user.status, mustChangePassword: Boolean(user.must_change_password) }, session };
 }
 
 export async function loginStaff({ email, password }, ip, ua) {

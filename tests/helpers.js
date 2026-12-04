@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
-import { closePool, query } from '../src/database/pool.js';
-import { hashSecret } from '../src/modules/auth/auth.service.js';
+import { closePool, query, withTx } from '../src/database/pool.js';
+import { hashSecret, openCustomerAccount } from '../src/modules/auth/auth.service.js';
 import { createAdjustment } from '../src/modules/accounting/adjustments.service.js';
 
 export const PASSWORD = 'Correct-Horse-Battery-9';
@@ -44,13 +44,21 @@ export class Client {
 export async function registerCustomer(base, { country = 'NG', verify = true, pin = true } = {}) {
   const client = new Client(base);
   const email = `${uid()}@test.zenvobank.local`;
-  const reg = await client.post('/api/v1/auth/register', { email, password: PASSWORD, fullName: 'Ada Okafor', countryCode: country });
-  if (reg.status !== 201) throw new Error('register failed ' + JSON.stringify(reg.body));
-  if (verify) await client.post('/api/v1/auth/verify-email', { token: reg.body.devVerificationToken });
+  const created = await withTx(async db => {
+    const c = (await db.query('SELECT default_currency FROM countries WHERE code = $1', [country])).rows[0];
+    const user = (await db.query(
+      `INSERT INTO users (email,password_hash,status,country_code,display_currency,email_verified_at)
+       VALUES ($1,$2,'active',$3,$4,now()) RETURNING id`,
+      [email, await hashSecret(PASSWORD), country, c.default_currency])).rows[0];
+    await db.query('INSERT INTO user_profiles (user_id,full_name) VALUES ($1,$2)', [user.id, 'Ada Okafor']);
+    const account = await openCustomerAccount(db, user.id, c.default_currency);
+    await db.query("UPDATE customer_accounts SET status='active' WHERE id=$1", [account.id]);
+    return { userId: user.id, account: { ...account, status: 'active' } };
+  });
   const login = await client.post('/api/v1/auth/login', { email, password: PASSWORD });
   if (login.status !== 200) throw new Error('login failed ' + JSON.stringify(login.body));
   if (pin) await client.post('/api/v1/me/pin', { password: PASSWORD, pin: PIN });
-  return { client, email, userId: login.body.user.id, account: reg.body.account };
+  return { client, email, userId: created.userId, account: created.account };
 }
 
 export async function createStaff(base, roleCodes) {

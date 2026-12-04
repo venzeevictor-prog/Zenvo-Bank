@@ -6,21 +6,15 @@ let srv;
 before(async () => { srv = await startServer(); });
 after(() => srv.close());
 
-test('Phase 1: customer can open one account per enabled currency', async () => {
+test('Phase 1: customer cannot create their own bank account', async () => {
   const { client } = await registerCustomer(srv.base);
   const available = await client.get('/api/v1/available-currencies');
   assert.equal(available.status, 200);
   assert.ok(available.body.currencies.some(c => c.code === 'USD'));
-  const opened = await client.post('/api/v1/accounts', { currency: 'USD' });
-  assert.equal(opened.status, 201);
-  assert.equal(opened.body.account.currency, 'USD');
-  assert.equal(opened.body.account.status, 'active');
-  assert.equal((await client.post('/api/v1/accounts', { currency: 'USD' })).status, 409);
-  assert.equal((await client.post('/api/v1/accounts', { currency: 'ZZZ' })).status, 422);
+  assert.equal((await client.post('/api/v1/accounts', { currency: 'USD' })).status, 404);
   const accounts = await client.get('/api/v1/accounts');
-  assert.deepEqual(accounts.body.accounts.map(a => a.currency).sort(), ['NGN', 'USD']);
+  assert.deepEqual(accounts.body.accounts.map(a => a.currency), ['NGN']);
 });
-
 test('Phase 1: beneficiary can be verified, saved, updated and removed', async () => {
   const { client } = await registerCustomer(srv.base);
   const recipient = await registerCustomer(srv.base);

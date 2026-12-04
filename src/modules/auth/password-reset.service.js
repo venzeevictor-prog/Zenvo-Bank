@@ -43,7 +43,7 @@ export async function resetPassword(token, password, ip) {
     const tokenRow = rows[0];
     const passwordHash = await hashSecret(password);
     await client.query(
-      `UPDATE users SET password_hash = $2, failed_logins = 0, locked_until = NULL, updated_at = now()
+      `UPDATE users SET password_hash = $2, must_change_password = false, failed_logins = 0, locked_until = NULL, updated_at = now()
         WHERE id = $1 AND deleted_at IS NULL`, [tokenRow.user_id, passwordHash]);
     await client.query('UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [tokenRow.user_id]);
     await client.query(`UPDATE user_sessions SET revoked_at = now()
@@ -62,7 +62,7 @@ export async function changePassword(userId, currentPassword, newPassword, curre
   }
   const passwordHash = await hashSecret(newPassword);
   await withTx(async (client) => {
-    await client.query('UPDATE users SET password_hash = $2, failed_logins = 0, locked_until = NULL, updated_at = now() WHERE id = $1', [userId, passwordHash]);
+    await client.query('UPDATE users SET password_hash = $2, must_change_password = false, failed_logins = 0, locked_until = NULL, updated_at = now() WHERE id = $1', [userId, passwordHash]);
     await client.query('UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [userId]);
     await client.query(`UPDATE user_sessions SET revoked_at = now()
       WHERE kind = 'customer' AND user_id = $1 AND id <> $2 AND revoked_at IS NULL`, [userId, currentSessionId]);

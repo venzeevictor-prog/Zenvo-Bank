@@ -9,15 +9,15 @@ This repository contains a backend foundation and a connected web console. It is
 | Area | Status |
 |---|---|
 | Database schema, migrations, configuration, health check, graceful shutdown | Implemented |
-| Customer registration, email verification flow, login, sessions, CSRF, lockout, transaction PIN | Implemented; production email delivery not connected |
-| Country → default currency, initial account, additional enabled currency accounts, test-money labelling | Implemented |
+| Customer login, sessions, CSRF, lockout, transaction PIN | Implemented; customer identities are provisioned by staff only |
+| Staff-provisioned customer identity + first account, staff-only additional currency accounts, country → default currency, test-money labelling | Implemented |
 | Staff authentication + backend RBAC | Implemented; MFA is not implemented, so production staff login is blocked by design |
 | Double-entry ledger, immutable postings, holds, reversals, idempotency | Implemented |
 | Same-currency internal transfers with PIN step-up | Implemented |
 | Staff credit/debit adjustments with reasons and approval workflow | Implemented |
-| Admin customer search/detail, account restriction, ledger view, integrity report, audit logs | Implemented |
-| Customer web UI: sign-in, signup, verification, overview, multi-currency accounts, saved beneficiaries, internal transfers, activity, PIN and session/security settings | Initial UI implemented and connected to API |
-| Staff web UI: customer lookup, adjustment requests/approvals, ledger integrity | Initial UI implemented and connected to API |
+| Admin customer creation/search/detail, account provisioning/restriction, ledger view, integrity report, audit logs | Implemented |
+| Customer web UI: login-only access, overview, staff-provisioned accounts, saved beneficiaries, internal transfers, activity, PIN and session/security settings | Initial UI implemented and connected to API |
+| Staff web UI: customer creation/search, Super Admin-only administrator creation, adjustment requests/approvals, ledger integrity | Initial UI implemented and connected to API |
 | Internal beneficiary management | Implemented |
 | International transfers, FX quotes, provider adapters, provider webhooks | Not implemented |
 | Password reset/change, session listing and remote revocation | Implemented; production email delivery still needs a provider |
@@ -56,11 +56,11 @@ GitHub Actions CI runs JavaScript syntax checks and the PostgreSQL-backed test s
 
 Base path: `/api/v1`. JSON requests use cookie sessions. Authenticated writes require the `X-CSRF-Token` header and an appropriate CSRF cookie. Transfer/adjustment creation also requires an `Idempotency-Key`.
 
-Public: `GET /countries`, `GET /available-currencies`, `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/login`, `POST /auth/password/forgot`, `POST /auth/password/reset`.
+Public: `GET /countries`, `GET /available-currencies`, `POST /auth/login`, `POST /auth/password/forgot`, `POST /auth/password/reset`.
 
-Customer: `GET /deposit-instructions`, `POST /deposit-notices`, `GET /deposit-notices` (submit and track cash/bank-transfer deposit evidence); `POST /auth/logout`, `GET /me`, `POST /me/pin`, `POST /me/password`, `POST /me/display-currency`, `GET|POST /accounts`, `GET /accounts/:id`, `GET /accounts/:id/transactions`, `GET|POST /beneficiaries`, `DELETE /beneficiaries/:id`, `GET /sessions`, `DELETE /sessions/:id`, `POST /sessions/revoke-others`, `GET /transactions/:reference`, `GET /transactions/:reference/receipt`, `GET /notifications`, `POST /transfers/internal/lookup`, `POST /transfers/internal`.
+Customer: `GET /deposit-instructions`, `POST /deposit-notices`, `GET /deposit-notices` (submit and track cash/bank-transfer deposit evidence); `POST /auth/logout`, `GET /me`, `POST /me/pin`, `POST /me/password`, `POST /me/display-currency`, `GET /accounts`, `GET /accounts/:id`, `GET /accounts/:id/transactions`, `GET|POST /beneficiaries`, `DELETE /beneficiaries/:id`, `GET /sessions`, `DELETE /sessions/:id`, `POST /sessions/revoke-others`, `GET /transactions/:reference`, `GET /transactions/:reference/receipt`, `GET /notifications`, `POST /transfers/internal/lookup`, `POST /transfers/internal`.
 
-Staff: `GET /admin/deposit-notices`, `POST /admin/deposit-notices/:id/verify|reject`, `POST /admin/deposit-receiving-accounts`, `POST /admin/auth/login`, `GET /admin/auth/me`, `GET /admin/customers`, `GET /admin/customers/:id`, `POST /admin/accounts/:id/status`, `GET /admin/ledger`, `GET /admin/reconciliation/ledger-integrity`, `GET|POST /admin/adjustments`, `POST /admin/adjustments/:id/approve|reject`, `GET /admin/audit-logs`.
+Staff: `GET /admin/deposit-notices`, `POST /admin/deposit-notices/:id/verify|reject`, `POST /admin/deposit-receiving-accounts`, `POST /admin/auth/login`, `GET /admin/auth/me`, `POST /admin/customers` (provision customer + first bank account), `POST /admin/customers/:id/accounts` (staff-only additional currency account), `POST /admin/staff` (Super Admin only; cannot create another Super Admin), `GET /admin/customers`, `GET /admin/customers/:id`, `POST /admin/accounts/:id/status`, `GET /admin/ledger`, `GET /admin/reconciliation/ledger-integrity`, `GET|POST /admin/adjustments`, `POST /admin/adjustments/:id/approve|reject`, `GET /admin/audit-logs`.
 
 ## Financial safety model
 

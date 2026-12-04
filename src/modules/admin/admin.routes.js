@@ -4,15 +4,107 @@ import { query, withTx } from '../../database/pool.js';
 import { requirePermission, requireStaff } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { audit, notify } from '../../services/audit.js';
-import { badRequest, notFound } from '../../utils/errors.js';
+import { badRequest, forbidden, notFound, conflict } from '../../utils/errors.js';
 import { formatDb } from '../../utils/money.js';
 import { getBalances, lockCustomerAccounts, publicBalances } from '../ledger/ledger.service.js';
 import * as adj from '../accounting/adjustments.service.js';
+import { hashSecret, openCustomerAccount } from '../auth/auth.service.js';
 
 export const adminRouter = Router();
 adminRouter.use(requireStaff);
 
 const page = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50), offset: z.coerce.number().int().min(0).default(0) });
+
+// Customer identities and their first account are created by authorized staff only.
+const createCustomerSchema = z.object({
+  email: z.email().max(254),
+  fullName: z.string().trim().min(2).max(120),
+  countryCode: z.string().length(2).transform(v => v.toUpperCase()),
+  initialPassword: z.string().min(12).max(128),
+  phone: z.string().regex(/^\+[1-9]\d{6,14}$/).optional(),
+  nationality: z.string().length(2).transform(v => v.toUpperCase()).optional()
+});
+adminRouter.post('/customers', requirePermission('customers.create'), validate(createCustomerSchema), async (req, res) => {
+  const input = req.validated;
+  const created = await withTx(async client => {
+    const country = (await client.query(
+      'SELECT code, default_currency FROM countries WHERE code = $1 AND onboarding_enabled = true',
+      [input.countryCode])).rows[0];
+    if (!country) throw badRequest('country_unavailable', 'Customer onboarding is not enabled for this country');
+    let user;
+    try {
+      user = (await client.query(
+        `INSERT INTO users (email, password_hash, status, country_code, display_currency, phone, must_change_password)
+         VALUES ($1,$2,'active',$3,$4,$5,true)
+         RETURNING id, email, status, country_code, display_currency`,
+        [input.email.toLowerCase(), await hashSecret(input.initialPassword), country.code, country.default_currency, input.phone ?? null])).rows[0];
+    } catch (error) {
+      if (error.code === '23505') throw conflict('email_in_use', 'A customer with this email already exists');
+      throw error;
+    }
+    await client.query('INSERT INTO user_profiles (user_id, full_name, nationality) VALUES ($1,$2,$3)',
+      [user.id, input.fullName, input.nationality ?? null]);
+    const account = await openCustomerAccount(client, user.id, country.default_currency);
+    await client.query("UPDATE customer_accounts SET status = 'active' WHERE id = $1", [account.id]);
+    await audit(client, { actorType: 'staff', actorId: req.staff.id, action: 'customer.created_by_staff',
+      entityType: 'user', entityId: user.id, ip: req.ip, details: { countryCode: country.code, accountId: account.id } });
+    return { user, account: { ...account, status: 'active' } };
+  });
+  res.status(201).json({ ...created, mustChangePassword: true });
+});
+
+// Additional currency accounts are also provisioned by authorized staff, never self-opened by customers.
+adminRouter.post('/customers/:id/accounts', requirePermission('customers.create'),
+  validate(z.object({ currency: z.string().length(3).transform(v => v.toUpperCase()) }),), async (req, res) => {
+    if (!z.uuid().safeParse(req.params.id).success) throw notFound('Customer not found');
+    const account = await withTx(async client => {
+      const user = (await client.query(
+        "SELECT id FROM users WHERE id=$1 AND deleted_at IS NULL AND status <> 'closed' FOR UPDATE", [req.params.id])).rows[0];
+      if (!user) throw notFound('Customer not found');
+      const currency = (await client.query('SELECT code FROM currencies WHERE code=$1 AND enabled=true', [req.validated.currency])).rows[0];
+      if (!currency) throw badRequest('currency_unavailable', 'This currency is not enabled');
+      try {
+        const created = await openCustomerAccount(client, user.id, currency.code);
+        await client.query("UPDATE customer_accounts SET status='active',updated_at=now() WHERE id=$1", [created.id]);
+        await audit(client, { actorType: 'staff', actorId: req.staff.id, action: 'customer.currency_account_created',
+          entityType: 'customer_account', entityId: created.id, ip: req.ip, details: { userId: user.id, currency: currency.code } });
+        return { ...created, status: 'active' };
+      } catch (error) {
+        if (error.code === '23505') throw conflict('currency_account_exists', 'Customer already has an account in this currency');
+        throw error;
+      }
+    });
+    res.status(201).json({ account });
+  });
+
+// Only a Super Admin may create staff/admin identities. The app cannot create another Super Admin.
+adminRouter.post('/staff', async (req, res) => {
+  if (!req.staff.roleCodes.has('super_admin')) throw forbidden('Only the Super Admin can create administrators');
+  const input = z.object({
+    email: z.email().max(254), fullName: z.string().trim().min(2).max(120),
+    password: z.string().min(14).max(128),
+    role: z.enum(['operations_admin','accountant','accounting_approver','support_agent','support_supervisor','compliance_officer','fraud_analyst','auditor'])
+  }).parse(req.body);
+  const created = await withTx(async client => {
+    let staff;
+    try {
+      staff = (await client.query(
+        'INSERT INTO staff_users (email, full_name, password_hash) VALUES ($1,$2,$3) RETURNING id,email,full_name,status',
+        [input.email.toLowerCase(), input.fullName, await hashSecret(input.password)])).rows[0];
+    } catch (error) {
+      if (error.code === '23505') throw conflict('staff_email_in_use', 'A staff user with this email already exists');
+      throw error;
+    }
+    const assignment = await client.query(
+      'INSERT INTO staff_role_assignments (staff_id, role_id, granted_by) SELECT $1,id,$2 FROM roles WHERE code = $3 RETURNING role_id',
+      [staff.id, req.staff.id, input.role]);
+    if (!assignment.rowCount) throw badRequest('invalid_role', 'The selected staff role is unavailable');
+    await audit(client, { actorType: 'staff', actorId: req.staff.id, action: 'staff.created',
+      entityType: 'staff_user', entityId: staff.id, ip: req.ip, details: { role: input.role } });
+    return staff;
+  });
+  res.status(201).json({ staff: created, role: input.role });
+});
 
 // ----- Customers -----
 adminRouter.get('/customers', requirePermission('customers.read'),
