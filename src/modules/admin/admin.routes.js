@@ -208,12 +208,14 @@ adminRouter.get('/adjustment-reasons', requirePermission('adjustments.create'), 
   res.json({ reasons: (await query('SELECT code, name, direction, requires_external_reference FROM adjustment_reasons WHERE enabled = true ORDER BY direction, name')).rows });
 });
 
+adminRouter.get('/adjustment-reasons', requirePermission('adjustments.create'), async (_req, res) => {
+  res.json({ reasons: (await query('SELECT code, name, direction, requires_external_reference FROM adjustment_reasons WHERE enabled = true ORDER BY direction, name')).rows });
+});
+
 adminRouter.get('/adjustment-accounts', requirePermission('adjustments.create'),
   validate(page.extend({ q: z.string().trim().min(2).max(100) }), 'query'), async (req, res) => {
     const { q, limit, offset } = req.validatedQuery;
-    const like = `%${q.replace(/[%_\\\\]/g, '\\\\adminRouter.get('/adjustment-reasons', requirePermission('adjustments.read'), async (_req, res) => {
-  res.json({ reasons: (await query('SELECT code, name, direction, requires_external_reference, enabled FROM adjustment_reasons ORDER BY direction, code')).rows });
-});')}%`;
+    const like = `%${q}%`;
     const { rows } = await query(
       `SELECT a.id AS account_id, a.public_identifier, a.currency, a.status AS account_status,
               u.id AS customer_id, u.email, p.full_name
@@ -227,6 +229,7 @@ adminRouter.get('/adjustment-accounts', requirePermission('adjustments.create'),
       [q, like, limit, offset]);
     res.json({ accounts: rows, limit, offset });
   });
+
 adminRouter.post('/adjustments', requirePermission('adjustments.create'), validate(adjustmentSchema), async (req, res) => {
   const out = await adj.createAdjustment({ staff: req.staff, input: req.validated, idempotencyKey: idKey(req), ip: req.ip });
   res.status(out.replayed ? 200 : 201).json(out);
