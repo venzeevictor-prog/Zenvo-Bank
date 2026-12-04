@@ -30,8 +30,8 @@ test('Phase 1 customer account, beneficiary, session and password workflows', as
     const removed = await owner.client.req('DELETE', '/api/v1/beneficiaries/' + beneficiary.body.beneficiary.id);
     assert.equal(removed.status, 204);
 
-    const display = await owner.client.post('/api/v1/me/display-currency', { currency: 'NGN' });
-    assert.equal(display.status, 200);
+    const display = await owner.client.post('/api/v1/me/display-currency', { currency: 'USD' });
+    assert.equal(display.status, 422, 'a customer cannot switch to a currency without a staff-provisioned account');
     assert.equal((await owner.client.get('/api/v1/me')).body.display_currency, 'NGN');
 
     const secondDevice = new Client(server.base);
