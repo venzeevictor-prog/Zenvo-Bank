@@ -57,25 +57,24 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
       const s = (await client.query(`SELECT value FROM application_settings WHERE key = 'promo_credits_enabled'`)).rows[0];
       if (s?.value !== true) throw unprocessable('promo_disabled', 'Promotional credits are not enabled');
     }
+    if (reason.requires_external_reference && !input.externalReference)
+      throw unprocessable('external_reference_required', `Reason ${reason.code} requires an external (provider/bank) reference`);
     if (acct.status !== 'active') throw unprocessable('account_not_active', 'Account is not active');
     if (config.isProd && acct.is_test) throw forbidden('Test accounts cannot be adjusted in production');
 
     const amt = parseAmount(input.amount, acct.decimals);
-    let depositNotice = null;
     if (reason.code === 'DEPOSIT_CONFIRMED') {
       if (!input.depositNoticeId) throw unprocessable('deposit_notice_required', 'A customer-submitted deposit notice is required');
-      depositNotice = (await client.query(
+      const notice = (await client.query(
         "SELECT * FROM customer_deposit_notices WHERE id = $1 AND status = 'verifying' AND verified_by = $2 FOR UPDATE",
         [input.depositNoticeId, staff.id])).rows[0];
-      if (!depositNotice) throw unprocessable('deposit_not_verified', 'Deposit notice must be in the staff verification workflow');
-      if (depositNotice.customer_account_id !== acct.id || depositNotice.currency !== acct.currency ||
-          toUnits(depositNotice.amount) !== amt.units || depositNotice.source_reference !== input.externalReference)
+      if (!notice) throw unprocessable('deposit_not_verified', 'Deposit notice must be in the staff verification workflow');
+      if (notice.customer_account_id !== acct.id || notice.currency !== acct.currency ||
+          toUnits(notice.amount) !== amt.units || notice.source_reference !== input.externalReference)
         throw unprocessable('deposit_details_mismatch', 'Deposit notice, account, amount, currency and source reference must match');
     } else if (input.depositNoticeId) {
       throw unprocessable('unexpected_deposit_notice', 'Deposit notice ID is only valid for a verified deposit');
     }
-    if (reason.requires_external_reference && !input.externalReference)
-      throw unprocessable('external_reference_required', `Reason ${reason.code} requires an external (provider/bank) reference`);
     if (input.direction === 'debit') {
       const bal = await getBalances(client, acct.id);
       if (amt.units > bal._units.available) throw unprocessable('insufficient_funds', 'Insufficient available funds for debit adjustment');
@@ -86,7 +85,7 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     let required;
     if (auto > 0n && amt.units <= auto && staff.permissions.has('adjustments.post_small')) required = 0;
     else required = amt.units > dual ? 2 : 1;
-    if (reason.code === 'DEPOSIT_CONFIRMED') required = Math.max(1, required); // a separate approver must post every deposit
+    if (reason.code === 'DEPOSIT_CONFIRMED') required = Math.max(1, required); // independent approval is mandatory for all deposits
 
     const { rows } = await client.query(
       `INSERT INTO account_adjustments
