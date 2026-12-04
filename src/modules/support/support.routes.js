@@ -133,7 +133,7 @@ async function attachment(req,res,next) {
     try {
       if(!Buffer.isBuffer(req.body)||!req.body.length) throw badRequest('empty_attachment','Choose a file or voice note first');
       const mime=String(req.get('content-type')||'').split(';')[0].toLowerCase();
-      const allowed=new Set(['image/jpeg','image/png','image/webp','application/pdf','text/plain','audio/webm','audio/ogg','audio/mp4','audio/mpeg','video/mp4']);
+      const allowed=new Set(['image/jpeg','image/png','image/webp','application/pdf','text/plain','audio/webm','audio/ogg','audio/mp4','audio/mpeg','video/mp4','video/webm']);
       if(!allowed.has(mime)) throw unprocessable('unsupported_media','This file type is not supported');
       const isVoice=mime.startsWith('audio/');
       const max=isVoice?5*1024*1024:8*1024*1024;
