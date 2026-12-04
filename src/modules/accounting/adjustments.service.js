@@ -34,9 +34,6 @@ async function postAdjustment(client, adj, actorStaffId, ip) {
   const { rows } = await client.query(
     `UPDATE account_adjustments SET status = 'posted', financial_transaction_id = $2, decided_at = now(), updated_at = now() WHERE id = $1 RETURNING *`,
     [adj.id, tx.id]);
-  if (credit && adj.reason_code === 'DEPOSIT_CONFIRMED') {
-    await client.query(\"UPDATE customer_deposit_requests SET status = 'credited', updated_at = now() WHERE adjustment_id = $1\", [adj.id]);
-  }
   await notify(client, acct.user_id, 'account', credit ? 'Account credited' : 'Account debited',
     `${credit ? 'Credit' : 'Debit'} of ${amountText} ${adj.currency} posted. Ref ${tx.reference}.`);
   await audit(client, { actorType: 'staff', actorId: actorStaffId, action: 'adjustment.posted', entityType: 'account_adjustment', entityId: adj.id, ip,
@@ -89,7 +86,7 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     let required;
     if (auto > 0n && amt.units <= auto && staff.permissions.has('adjustments.post_small')) required = 0;
     else required = amt.units > dual ? 2 : 1;
-    if (reason.code === 'DEPOSIT_CONFIRMED') required = Math.max(1, required); // deposits always require a separate approver
+    if (reason.code === 'DEPOSIT_CONFIRMED') required = Math.max(1, required); // a separate approver must post every deposit
 
     const { rows } = await client.query(
       `INSERT INTO account_adjustments
@@ -99,9 +96,6 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
       [newReference('ADJ'), acct.id, input.direction, amt.text, acct.currency, reason.code, input.explanation, input.internalReference,
        input.externalReference ?? null, input.evidenceRef ?? null, acct.is_test, required, staff.id, idempotencyKey, reqHash]);
     let adj = rows[0];
-    if (depositRequest) {
-      await client.query(\"UPDATE customer_deposit_requests SET status = 'awaiting_approval', adjustment_id = $2, updated_at = now() WHERE id = $1\", [depositRequest.id, adj.id]);
-    }
     await audit(client, { actorType: 'staff', actorId: staff.id, action: 'adjustment.requested', entityType: 'account_adjustment', entityId: adj.id, ip,
       details: { reference: adj.reference, direction: adj.direction, amount: adj.amount, currency: adj.currency, reason: adj.reason_code, approvals_required: required } });
     if (required === 0) adj = await postAdjustment(client, adj, staff.id, ip);
