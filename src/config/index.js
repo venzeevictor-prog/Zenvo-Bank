@@ -20,7 +20,7 @@ export const config = {
   exposeDevTokens: nodeEnv !== 'production',
   // All accounts created outside production are flagged as test accounts (simulated money).
   accountsAreTest: nodeEnv !== 'production',
-  rateLimitEnabled: nodeEnv !== 'test',
+  rateLimitEnabled: nodeEnv !== 'test',\n  paymentProvider: env.PAYMENT_PROVIDER || '',\n  paymentWebhookSecret: env.PAYMENT_PROVIDER_WEBHOOK_SECRET || '',
 };
 
 export function validateConfig() {
