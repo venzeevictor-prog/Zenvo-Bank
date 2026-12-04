@@ -74,7 +74,7 @@ customerSupportRouter.post('/support/conversations/:id/messages',validate(z.obje
   const c=await ownedConversation(req.params.id,req.user.id);
   if(c.status==='closed') throw unprocessable('conversation_closed','This conversation is closed. Reopen it before sending a message.');
   const m=await withTx(client=>insertMessage(client,{conversationId:c.id,senderType:'customer',senderId:req.user.id,body:req.validated.message}));
-  res.status(201).json({message:safeMessage(m, true)});
+  res.status(201).json({message:safeMessage(m, false)});
 });
 
 staffSupportRouter.get('/support/staff',async(_req,res)=>{
