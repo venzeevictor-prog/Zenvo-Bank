@@ -23,7 +23,7 @@ This repository contains a backend foundation and a connected web console. It is
 | Password reset/change, session listing and remote revocation | Implemented; production email delivery still needs a provider |
 | KYC workflow/provider and phone verification | Not implemented |
 | Live support chat, real-time notifications, email/SMS delivery | Not implemented |
-| Customer cash/bank-transfer deposit requests and staff verification queue | Implemented; credit still requires separate accounting approval |\n| Signed, idempotent payment webhook inbox (no automatic settlement) | Implemented foundation; provider adapter still required |
+| Customer cash/bank-transfer deposit requests and staff verification queue | Implemented; credit still requires separate accounting approval |\n| Customer cash/bank-transfer deposit notices, staff verification, approval and ledger credit | Implemented API workflow; bank details must be configured by staff |\n| Signed, idempotent payment webhook inbox (no automatic settlement) | Implemented foundation; provider adapter still required |
 | Outgoing local/international transfer provider adapters and bank reconciliation | Not implemented |
 | Provider/bank reconciliation, transfer limits, velocity controls, sanctions screening | Not implemented |
 | Production deployment and live payment-provider verification | Not tested/deployed |
@@ -59,7 +59,7 @@ Public: `GET /countries`, `GET /available-currencies`, `POST /auth/register`, `P
 
 Customer: `POST /deposits`, `GET /deposits` (submit and track cash/bank-transfer deposit evidence); `POST /auth/logout`, `GET /me`, `POST /me/pin`, `POST /me/password`, `POST /me/display-currency`, `GET|POST /accounts`, `GET /accounts/:id`, `GET /accounts/:id/transactions`, `GET|POST /beneficiaries`, `DELETE /beneficiaries/:id`, `GET /sessions`, `DELETE /sessions/:id`, `POST /sessions/revoke-others`, `GET /transactions/:reference`, `GET /transactions/:reference/receipt`, `GET /notifications`, `POST /transfers/internal/lookup`, `POST /transfers/internal`.
 
-Staff: `POST /admin/auth/login`, `GET /admin/auth/me`, `GET /admin/customers`, `GET /admin/customers/:id`, `POST /admin/accounts/:id/status`, `GET /admin/ledger`, `GET /admin/reconciliation/ledger-integrity`, `GET /admin/deposits`, `POST /admin/deposits/:id/verify|reject`, `GET|POST /admin/adjustments`, `POST /admin/adjustments/:id/approve|reject`, `GET /admin/audit-logs`.
+Staff: `GET /admin/deposit-notices`, `POST /admin/deposit-notices/:id/verify|reject`, `POST /admin/deposit-receiving-accounts`, `POST /admin/auth/login`, `GET /admin/auth/me`, `GET /admin/customers`, `GET /admin/customers/:id`, `POST /admin/accounts/:id/status`, `GET /admin/ledger`, `GET /admin/reconciliation/ledger-integrity`, `GET /admin/deposits`, `POST /admin/deposits/:id/verify|reject`, `GET|POST /admin/adjustments`, `POST /admin/adjustments/:id/approve|reject`, `GET /admin/audit-logs`.
 
 ## Financial safety model
 
