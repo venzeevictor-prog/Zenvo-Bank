@@ -75,6 +75,17 @@ Staff: `GET /admin/deposit-notices`, `POST /admin/deposit-notices/:id/verify|rej
 - Webhook receipt never credits customer balances. Incoming provider notifications are not a substitute for bank-statement/cash verification.
 - Outgoing local/international bank rails, provider adapters, FX execution and external bank reconciliation are not connected yet. The existing internal ledger report is **not** external bank reconciliation.
 
+## PostgreSQL TLS configuration
+
+The PostgreSQL driver uses the explicit DATABASE_SSL settings as the source of truth. SSL query parameters such as sslmode and sslrootcert are removed from DATABASE_URL when TLS is enabled, because node-postgres otherwise lets URL parameters override the explicit TLS options.
+
+For Railway with a provider-issued certificate, configure:
+- DATABASE_SSL=true
+- DATABASE_SSL_REJECT_UNAUTHORIZED=true
+- DATABASE_CA_CERT with the provider CA certificate (escaped \\n line breaks are supported)
+
+If the database provider uses a self-signed certificate and does not provide a CA chain, DATABASE_SSL_REJECT_UNAUTHORIZED=false can be used as a temporary encrypted-connection workaround. This disables server-certificate verification and is not the recommended permanent production setting.
+
 ## Deployment cautions
 
 1. Configure PostgreSQL TLS and secrets before production.
