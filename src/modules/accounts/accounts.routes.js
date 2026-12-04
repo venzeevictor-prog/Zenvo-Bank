@@ -157,10 +157,11 @@ customerRouter.get('/beneficiaries', async (req, res) => {
 });
 customerRouter.post('/beneficiaries', validate(z.object({ accountIdentifier: z.string().regex(/^ZB\d{10}$/), label: z.string().trim().min(2).max(60) })), async (req, res) => {
   const target = (await query(
-    `SELECT a.id, a.public_identifier, a.currency, p.full_name FROM customer_accounts a
+    `SELECT a.id, a.user_id, a.public_identifier, a.currency, p.full_name FROM customer_accounts a
        JOIN user_profiles p ON p.user_id = a.user_id WHERE a.public_identifier = $1 AND a.status = 'active'`,
     [req.validated.accountIdentifier])).rows[0];
   if (!target) throw notFound('Active recipient account not found');
+  if (target.user_id === req.user.id) throw unprocessable('own_account', 'You cannot save your own account as a beneficiary');
   try {
     const { rows } = await query('INSERT INTO beneficiaries (user_id, customer_account_id, label) VALUES ($1,$2,$3) RETURNING id, label, created_at',
       [req.user.id, target.id, req.validated.label]);
