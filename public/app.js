@@ -110,5 +110,5 @@ $('#menu').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));
   showHome();
 }
 $$('[data-auth]').forEach(button=>button.addEventListener('click',event=>{event.preventDefault();S.mode=button.dataset.auth||'customer';authScreen('login');window.scrollTo({top:0,behavior:'smooth'})}));
-const siteMenu=$('#site-menu');if(siteMenu)siteMenu.addEventListener('click',()=>$('.site-nav').classList.toggle('open'));
+const siteMenu=$('#site-menu');if(siteMenu)siteMenu.addEventListener('click',()=>$('.z2-nav').classList.toggle('open'));
 restoreSession();
