@@ -13,7 +13,6 @@ import { hashToken, newToken } from '../../middleware/auth.js';
 export const accountManagementRouter = Router();
 const customer = Router();
 customer.use(requireUser);
-accountManagementRouter.use(customer);
 
 customer.post('/accounts', validate(z.object({ currency: z.string().length(3).transform(v => v.toUpperCase()) })), async (req, res) => {
   const account = await withTx(async client => {
@@ -129,3 +128,5 @@ accountManagementRouter.post('/auth/password/reset', validate(z.object({
   });
   res.json({ reset:true, message:'Password updated. Sign in again on your devices.' });
 });
+
+accountManagementRouter.use(customer);
