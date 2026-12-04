@@ -1,6 +1,6 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { Client, PASSWORD, startServer, registerCustomer } from '../helpers.js';
+import { Client, PASSWORD, startServer, registerCustomer, loginWithOtp } from '../helpers.js';
 
 let srv;
 before(async () => { srv = await startServer(); });
@@ -55,7 +55,7 @@ test('Phase 1: password reset tokens are single-use, expire and revoke existing 
 test('Phase 1: customers can revoke individual and other device sessions', async () => {
   const { client, email } = await registerCustomer(srv.base);
   const second = new Client(srv.base);
-  assert.equal((await second.post('/api/v1/auth/login', { email, password: PASSWORD })).status, 200);
+  assert.equal((await loginWithOtp(second, email, PASSWORD)).status, 200);
   const list = await client.get('/api/v1/sessions');
   assert.equal(list.body.sessions.filter(s => !s.revoked_at).length, 2);
   const revoked = await client.post('/api/v1/sessions/revoke-others');
