@@ -1,7 +1,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { query } from '../../src/database/pool.js';
-import { Client, PASSWORD, startServer, createStaff, uid, loginWithOtp } from '../helpers.js';
+import { Client, PASSWORD, startServer, createStaff, uid, loginWithOtp, registerCustomer, fund, setLimits } from '../helpers.js';
 
 let srv;
 before(async () => { srv = await startServer(); });
@@ -66,4 +66,33 @@ test('only Super Admin can create staff administrators, and cannot assign anothe
     password: 'Long-Admin-Password-28!', role: 'super_admin'
   });
   assert.equal(escalation.status, 422);
+});
+
+
+test('Super Admin can change a transaction effective date without changing the original posting timestamp or balance', async () => {
+  const customer = await registerCustomer(srv.base);
+  const superAdmin = await createStaff(srv.base, ['super_admin']);
+  await setLimits('NGN', '1000', '10000');
+  const adjustment = await fund(customer.account.id, '25.00', superAdmin.id);
+  const reference = (await query('SELECT reference FROM financial_transactions WHERE id = $1', [adjustment.financial_transaction_id])).rows[0].reference;
+  const original = (await query('SELECT created_at FROM financial_transactions WHERE id = $1', [adjustment.financial_transaction_id])).rows[0].created_at;
+  const balanceBefore = (await customer.client.get('/api/v1/accounts/' + customer.account.id)).body.balances.ledger_balance;
+
+  const effectiveAt = '2025-01-15T12:30:00.000Z';
+  const changed = await superAdmin.client.put('/api/v1/admin/customers/' + customer.userId + '/transactions/' + reference + '/effective-date', {
+    effectiveAt, reason: 'Correct date based on verified supporting bank record'
+  });
+  assert.equal(changed.status, 200, JSON.stringify(changed.body));
+  assert.equal(new Date(changed.body.transaction.effective_at).toISOString(), effectiveAt);
+
+  const history = await customer.client.get('/api/v1/accounts/' + customer.account.id + '/transactions');
+  const row = history.body.transactions.find(t => t.reference === reference);
+  assert.ok(row);
+  assert.equal(new Date(row.created_at).toISOString(), effectiveAt);
+
+  const after = (await query('SELECT created_at, effective_at FROM financial_transactions WHERE id = $1', [adjustment.financial_transaction_id])).rows[0];
+  assert.equal(new Date(after.created_at).toISOString(), new Date(original).toISOString());
+  assert.equal(new Date(after.effective_at).toISOString(), effectiveAt);
+  const balanceAfter = (await customer.client.get('/api/v1/accounts/' + customer.account.id)).body.balances.ledger_balance;
+  assert.equal(balanceAfter, balanceBefore);
 });
