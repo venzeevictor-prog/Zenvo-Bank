@@ -4,7 +4,7 @@ import { query, withTx } from '../../database/pool.js';
 import { requirePermission, requireStaff } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { audit, notify } from '../../services/audit.js';
-import { badRequest, notFound } from '../../utils/errors.js';
+import { badRequest, forbidden, notFound, conflict } from '../../utils/errors.js';
 import { formatDb } from '../../utils/money.js';
 import { getBalances, lockCustomerAccounts, publicBalances } from '../ledger/ledger.service.js';
 import * as adj from '../accounting/adjustments.service.js';
@@ -55,7 +55,7 @@ adminRouter.post('/customers', requirePermission('customers.create'), validate(c
 
 // Only a Super Admin may create staff/admin identities. The app cannot create another Super Admin.
 adminRouter.post('/staff', async (req, res) => {
-  if (!req.staff.roleCodes.has('super_admin')) throw new (await import('../../utils/errors.js')).forbidden('Only the Super Admin can create administrators');
+  if (!req.staff.roleCodes.has('super_admin')) throw forbidden('Only the Super Admin can create administrators');
   const input = z.object({
     email: z.email().max(254), fullName: z.string().trim().min(2).max(120),
     password: z.string().min(14).max(128),
