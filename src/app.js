@@ -12,13 +12,14 @@ import { customerRouter, publicRouter } from './modules/accounts/accounts.routes
 import { transfersRouter } from './modules/transfers/transfers.routes.js';
 import { statementsRouter } from './modules/statements/statements.routes.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
+import { paymentWebhooksRouter } from './modules/payments/webhooks.routes.js';
 
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.isProd ? 1 : false); // Railway terminates TLS in front of the app
   app.use(helmet());
-  app.use(express.json({ limit: '100kb' }));
+  app.use(express.json({ limit: '100kb', verify: (req, _res, buffer) => { req.rawBody = Buffer.from(buffer); } }));
   app.use(cookieParser());
   app.use((req, res, next) => {
     const start = Date.now();
@@ -33,7 +34,7 @@ export function createApp() {
     catch { res.status(503).json({ status: 'unavailable' }); }
   });
 
-  app.use('/api/v1', publicRouter);
+  app.use('/api/v1/webhooks', paymentWebhooksRouter); // Public endpoint; authenticity is enforced by provider signature.\n  app.use('/api/v1', publicRouter);
   app.use('/api/v1/auth', customerAuthRouter);
   app.use('/api/v1/admin/auth', staffAuthRouter);
   app.use('/api/v1/transfers', transfersRouter);
