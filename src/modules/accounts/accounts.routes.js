@@ -123,7 +123,7 @@ customerRouter.post('/accounts', validate(z.object({ currency: z.string().length
   const currency = req.validated.currency;
   if (req.user.status !== 'active') throw unprocessable('account_not_active', 'Verify your email and activate your account before opening another account');
   if (!(await query('SELECT 1 FROM currencies WHERE code = $1 AND enabled = true', [currency])).rows[0])
-    throw badRequest('currency_unavailable', 'This currency is not currently available');
+    throw unprocessable('currency_unavailable', 'This currency is not currently available');
   const account = await withTx(async (client) => {
     try {
       const created = await openCustomerAccount(client, req.user.id, currency);
