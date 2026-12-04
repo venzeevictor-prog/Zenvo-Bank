@@ -42,8 +42,8 @@ depositCustomerRouter.post('/deposit-notices', requireUser, validate(noticeSchem
     if (input.method === 'bank_transfer' && !input.sourceBank)
       throw badRequest('source_bank_required', 'Provide the sending bank for a bank transfer');
     const duplicate = (await client.query(
-      'SELECT * FROM customer_deposit_notices WHERE user_id = $1 AND source_reference = $2',
-      [req.user.id, input.sourceReference])).rows[0];
+      'SELECT * FROM customer_deposit_notices WHERE user_id = $1 AND idempotency_key = $2',
+      [req.user.id, key])).rows[0];
     if (duplicate) {
       if (duplicate.customer_account_id !== acct.id || String(duplicate.amount) !== input.amount || duplicate.currency !== acct.currency)
         throw conflict('deposit_reference_reused', 'This deposit reference has already been used with different details');
@@ -52,11 +52,11 @@ depositCustomerRouter.post('/deposit-notices', requireUser, validate(noticeSchem
     const { rows } = await client.query(
       `INSERT INTO customer_deposit_notices
         (reference, customer_account_id, user_id, amount, currency, deposit_method, depositor_name,
-         source_bank, source_reference, deposit_date, customer_note, evidence_ref)
+         source_bank, source_reference, idempotency_key, deposit_date, customer_note, evidence_ref)
        VALUES ('DEP-' || upper(substr(replace(gen_random_uuid()::text, '-', ''),1,16)),
-         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
       [acct.id, req.user.id, input.amount, acct.currency, input.method, input.depositorName,
-       input.sourceBank ?? null, input.sourceReference, input.depositDate, input.note ?? null, input.evidenceRef ?? null]);
+       input.sourceBank ?? null, input.sourceReference, key, input.depositDate, input.note ?? null, input.evidenceRef ?? null]);
     await audit(client, { actorType: 'customer', actorId: req.user.id, action: 'deposit.notice_submitted',
       entityType: 'customer_deposit_notice', entityId: rows[0].id, ip: req.ip,
       details: { reference: rows[0].reference, amount: rows[0].amount, currency: rows[0].currency, method: rows[0].deposit_method } });
