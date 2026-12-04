@@ -2,7 +2,7 @@ import { Router } from 'express';
 import crypto from 'node:crypto';
 import { query } from '../../database/pool.js';
 import { config } from '../../config/index.js';
-import { badRequest, forbidden, unavailable } from '../../utils/errors.js';
+import { AppError, badRequest, forbidden } from '../../utils/errors.js';
 
 export const paymentWebhooksRouter = Router();
 
@@ -23,10 +23,10 @@ paymentWebhooksRouter.post('/:provider', async (req, res) => {
   const provider = String(req.params.provider || '').toLowerCase();
   if (!/^[a-z0-9_-]{2,40}$/.test(provider)) throw badRequest('invalid_provider', 'Invalid payment provider');
   if (!config.paymentProvider || provider !== config.paymentProvider)
-    throw unavailable('payment_provider_unavailable', 'This payment provider is not enabled');
+    throw new AppError(503, 'payment_provider_unavailable', 'This payment provider is not enabled');
 
   const secret = config.paymentWebhookSecret;
-  if (!secret) throw unavailable('webhook_not_configured', 'Payment webhook verification is not configured');
+  if (!secret) throw new AppError(503, 'webhook_not_configured', 'Payment webhook verification is not configured');
   if (!Buffer.isBuffer(req.rawBody) || req.rawBody.length === 0)
     throw badRequest('raw_body_required', 'Webhook raw body is required');
 
