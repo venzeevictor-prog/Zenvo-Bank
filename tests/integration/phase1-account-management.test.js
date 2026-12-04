@@ -51,7 +51,7 @@ test('Phase 1: password reset tokens are single-use, expire and revoke existing 
   assert.ok(requested.body.devResetToken);
   const changed = await new Client(srv.base).post('/api/v1/auth/password/reset', { token: requested.body.devResetToken, password: 'New-Correct-Horse-Password-27' });
   assert.equal(changed.status, 200);
-  assert.equal((await new Client(srv.base).post('/api/v1/auth/password/reset', { token: requested.body.devResetToken, password: 'Another-Correct-Password-29' })).status, 400);
+  assert.equal((await new Client(srv.base).post('/api/v1/auth/password/reset', { token: requested.body.devResetToken, password: 'Another-Correct-Password-29' })).status, 422);
   assert.equal((await new Client(srv.base).post('/api/v1/auth/login', { email, password: PASSWORD })).status, 401);
   assert.equal((await new Client(srv.base).post('/api/v1/auth/login', { email, password: 'New-Correct-Horse-Password-27' })).status, 200);
   assert.equal((await client.get('/api/v1/me')).status, 401, 'password reset revokes the old session');
