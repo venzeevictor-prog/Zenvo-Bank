@@ -34,7 +34,10 @@ async function postAdjustment(client, adj, actorStaffId, ip) {
   const { rows } = await client.query(
     `UPDATE account_adjustments SET status = 'posted', financial_transaction_id = $2, decided_at = now(), updated_at = now() WHERE id = $1 RETURNING *`,
     [adj.id, tx.id]);
-  if (credit && adj.reason_code === 'DEPOSIT_CONFIRMED') {\n    await client.query(\"UPDATE customer_deposit_requests SET status = 'credited', updated_at = now() WHERE adjustment_id = $1\", [adj.id]);\n  }\n  await notify(client, acct.user_id, 'account', credit ? 'Account credited' : 'Account debited',
+  if (credit && adj.reason_code === 'DEPOSIT_CONFIRMED') {
+    await client.query(\"UPDATE customer_deposit_requests SET status = 'credited', updated_at = now() WHERE adjustment_id = $1\", [adj.id]);
+  }
+  await notify(client, acct.user_id, 'account', credit ? 'Account credited' : 'Account debited',
     `${credit ? 'Credit' : 'Debit'} of ${amountText} ${adj.currency} posted. Ref ${tx.reference}.`);
   await audit(client, { actorType: 'staff', actorId: actorStaffId, action: 'adjustment.posted', entityType: 'account_adjustment', entityId: adj.id, ip,
     details: { reference: adj.reference, financial_transaction: tx.reference } });
@@ -75,7 +78,7 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
         throw unprocessable('deposit_details_mismatch', 'Deposit notice, account, amount, currency and source reference must match');
     } else if (input.depositNoticeId) {
       throw unprocessable('unexpected_deposit_notice', 'Deposit notice ID is only valid for a verified deposit');
-    }\n    let depositRequest = null;\n    if (reason.code === 'DEPOSIT_CONFIRMED') {\n      if (!input.depositRequestId) throw unprocessable('deposit_request_required', 'Verified customer deposit request is required');\n      depositRequest = (await client.query('SELECT * FROM customer_deposit_requests WHERE id = $1 AND status = \'verifying\' AND verification_staff_id = $2 FOR UPDATE', [input.depositRequestId, staff.id])).rows[0];\n      if (!depositRequest) throw unprocessable('deposit_not_verified', 'Deposit must be in the staff verification workflow first');\n      if (depositRequest.customer_account_id !== acct.id || depositRequest.currency !== acct.currency || toUnits(depositRequest.amount) !== amt.units || depositRequest.external_reference !== input.externalReference)\n        throw unprocessable('deposit_details_mismatch', 'Deposit request, account, amount, currency and external reference must match');\n    } else if (input.depositRequestId) {\n      throw unprocessable('unexpected_deposit_request', 'Deposit request ID is only valid for a verified deposit');\n    }
+    }
     if (input.direction === 'debit') {
       const bal = await getBalances(client, acct.id);
       if (amt.units > bal._units.available) throw unprocessable('insufficient_funds', 'Insufficient available funds for debit adjustment');
@@ -86,7 +89,7 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     let required;
     if (auto > 0n && amt.units <= auto && staff.permissions.has('adjustments.post_small')) required = 0;
     else required = amt.units > dual ? 2 : 1;
-    if (reason.code === 'DEPOSIT_CONFIRMED') required = Math.max(1, required); // deposits always require a separate approver\n    if (reason.code === 'DEPOSIT_CONFIRMED') required = Math.max(1, required); // deposits always require a second staff member
+    if (reason.code === 'DEPOSIT_CONFIRMED') required = Math.max(1, required); // deposits always require a separate approver
 
     const { rows } = await client.query(
       `INSERT INTO account_adjustments
@@ -95,7 +98,10 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'pending_approval',$12,$13,$14,$15) RETURNING *`,
       [newReference('ADJ'), acct.id, input.direction, amt.text, acct.currency, reason.code, input.explanation, input.internalReference,
        input.externalReference ?? null, input.evidenceRef ?? null, acct.is_test, required, staff.id, idempotencyKey, reqHash]);
-    let adj = rows[0];\n    if (depositRequest) {\n      await client.query(\"UPDATE customer_deposit_requests SET status = 'awaiting_approval', adjustment_id = $2, updated_at = now() WHERE id = $1\", [depositRequest.id, adj.id]);\n    }
+    let adj = rows[0];
+    if (depositRequest) {
+      await client.query(\"UPDATE customer_deposit_requests SET status = 'awaiting_approval', adjustment_id = $2, updated_at = now() WHERE id = $1\", [depositRequest.id, adj.id]);
+    }
     await audit(client, { actorType: 'staff', actorId: staff.id, action: 'adjustment.requested', entityType: 'account_adjustment', entityId: adj.id, ip,
       details: { reference: adj.reference, direction: adj.direction, amount: adj.amount, currency: adj.currency, reason: adj.reason_code, approvals_required: required } });
     if (required === 0) adj = await postAdjustment(client, adj, staff.id, ip);
