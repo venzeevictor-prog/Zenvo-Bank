@@ -14,6 +14,7 @@ import { statementsRouter } from './modules/statements/statements.routes.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
 import { paymentWebhooksRouter } from './modules/payments/webhooks.routes.js';
 import { depositCustomerRouter, depositStaffRouter } from './modules/payments/deposits.routes.js';
+import { customerSupportRouter, staffSupportRouter } from './modules/support/support.routes.js';
 
 export function createApp() {
   const app = express();
@@ -43,6 +44,8 @@ export function createApp() {
   app.use('/api/v1/transfers', transfersRouter);
   app.use('/api/v1/admin', adminRouter);
   app.use('/api/v1/admin', depositStaffRouter);
+  app.use('/api/v1/admin', staffSupportRouter);
+  app.use('/api/v1', customerSupportRouter);
   app.use('/api/v1', customerRouter);
   app.use('/api/v1', statementsRouter);
 
