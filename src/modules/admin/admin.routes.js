@@ -17,7 +17,7 @@ const page = z.object({ limit: z.coerce.number().int().min(1).max(200).default(5
 
 // Customer identities and their first account are created by authorized staff only.
 const createCustomerSchema = z.object({
-  email: z.email().max(254),
+  email: z.email().trim().transform(v => v.toLowerCase()).max(254),
   fullName: z.string().trim().min(2).max(120),
   countryCode: z.string().length(2).transform(v => v.toUpperCase()),
   initialPassword: z.string().min(12).max(128),
@@ -81,7 +81,7 @@ adminRouter.post('/customers/:id/accounts', requirePermission('customers.create'
 adminRouter.post('/staff', async (req, res) => {
   if (!req.staff.roleCodes.has('super_admin')) throw forbidden('Only the Super Admin can create administrators');
   const input = z.object({
-    email: z.email().max(254), fullName: z.string().trim().min(2).max(120),
+    email: z.email().trim().transform(v => v.toLowerCase()).max(254), fullName: z.string().trim().min(2).max(120),
     password: z.string().min(14).max(128),
     role: z.enum(['operations_admin','accountant','accounting_approver','support_agent','support_supervisor','compliance_officer','fraud_analyst','auditor'])
   }).parse(req.body);
