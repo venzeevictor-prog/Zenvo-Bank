@@ -155,23 +155,30 @@ customerRouter.get('/beneficiaries', async (req, res) => {
        JOIN user_profiles p ON p.user_id = a.user_id WHERE b.user_id = $1 ORDER BY b.created_at DESC`, [req.user.id]);
   res.json({ beneficiaries: rows.map(b => ({ id: b.id, label: b.label, account_identifier: b.public_identifier, currency: b.currency, status: b.status, verified_name: maskName(b.full_name) })) });
 });
-customerRouter.post('/beneficiaries', validate(z.object({ accountIdentifier: z.string().regex(/^ZB\d{10}$/), label: z.string().trim().min(2).max(60) })), async (req, res) => {
+customerRouter.post('/beneficiaries', validate(z.object({
+  accountIdentifier: z.string().regex(/^ZB\d{10}$/),
+  label: z.string().trim().min(2).max(60),
+})), async (req, res) => {
   const target = (await query(
-    `SELECT a.id, a.user_id, a.public_identifier, a.currency, p.full_name FROM customer_accounts a
-       JOIN user_profiles p ON p.user_id = a.user_id WHERE a.public_identifier = $1 AND a.status = 'active'`,
+    `SELECT a.id, a.user_id, a.public_identifier, a.currency, p.full_name
+       FROM customer_accounts a JOIN user_profiles p ON p.user_id = a.user_id
+      WHERE a.public_identifier = $1 AND a.status = 'active'`,
     [req.validated.accountIdentifier])).rows[0];
   if (!target) throw notFound('Active recipient account not found');
   if (target.user_id === req.user.id) throw unprocessable('own_account', 'You cannot save your own account as a beneficiary');
-  try {
-    const { rows } = await query('INSERT INTO beneficiaries (user_id, customer_account_id, label) VALUES ($1,$2,$3) RETURNING id, label, created_at',
-      [req.user.id, target.id, req.validated.label]);
-    await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip) VALUES ('customer',$1,'customer.beneficiary_added','beneficiary',$2,$3)",
-      [req.user.id, rows[0].id, req.ip]);
-    res.status(201).json({ beneficiary: { ...rows[0], accountIdentifier: target.public_identifier, currency: target.currency, name: maskName(target.full_name) } });
-  } catch (error) {
-    if (error.code === '23505') throw conflict('beneficiary_exists', 'This recipient is already saved');
-    throw error;
-  }
+  const { rows } = await query(
+    `INSERT INTO beneficiaries (user_id, customer_account_id, label)
+     VALUES ($1,$2,$3)
+     ON CONFLICT (user_id, customer_account_id)
+     DO UPDATE SET label = EXCLUDED.label, updated_at = now()
+     RETURNING id, label, created_at`,
+    [req.user.id, target.id, req.validated.label]);
+  await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip) VALUES ('customer',$1,'customer.beneficiary_saved','beneficiary',$2,$3)",
+    [req.user.id, rows[0].id, req.ip]);
+  res.status(201).json({ beneficiary: {
+    ...rows[0], accountIdentifier: target.public_identifier, account_identifier: target.public_identifier,
+    currency: target.currency, name: maskName(target.full_name), verified_name: maskName(target.full_name),
+  } });
 });
 customerRouter.delete('/beneficiaries/:id', async (req, res) => {
   if (!z.uuid().safeParse(req.params.id).success) throw notFound('Beneficiary not found');
