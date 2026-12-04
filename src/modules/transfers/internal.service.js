@@ -1,5 +1,6 @@
 import { query, withTx } from '../../database/pool.js';
 import { audit, notify } from '../../services/audit.js';
+import { sendTransactionEmail } from '../../services/transaction-email.js';
 import { notFound, unprocessable } from '../../utils/errors.js';
 import { parseAmount } from '../../utils/money.js';
 import {
@@ -19,7 +20,7 @@ export async function lookupRecipient(identifier) {
 
 /** Atomic same-currency transfer between two ZenvoBank accounts. PIN verification happens in the route before this call. */
 export async function internalTransfer({ user, sourceAccountId, recipientIdentifier, amount, note, idempotencyKey, ip }) {
-  return withTx(async (client) => {
+  const result = await withTx(async (client) => {
     const scope = `transfer:${user.id}`;
     const claim = await claimIdempotencyKey(client, scope, idempotencyKey,
       hashRequest({ sourceAccountId, recipientIdentifier, amount, note: note ?? null }));
@@ -57,6 +58,15 @@ export async function internalTransfer({ user, sourceAccountId, recipientIdentif
     await notify(client, src.user_id, 'transfer', 'Transfer sent', `You sent ${amt.text} ${src.currency}. Ref ${tx.reference}.`);
     await notify(client, dst.user_id, 'transfer', 'Money received', `You received ${amt.text} ${dst.currency}. Ref ${tx.reference}.`);
     await audit(client, { actorType: 'customer', actorId: user.id, action: 'transfer.internal.completed', entityType: 'financial_transaction', entityId: tx.id, ip });
-    return { transaction: { reference: tx.reference, status: tx.status, amount: amt.text, currency: tx.currency, created_at: tx.created_at }, replayed: false };
+    return { transaction: { reference: tx.reference, status: tx.status, amount: amt.text, currency: tx.currency, created_at: tx.created_at }, replayed: false, sourceAccountId: src.id, destinationAccountId: dst.id, description: tx.description };
   });
+  if (!result.replayed) {
+    const alert = { amount: result.transaction.amount, currency: result.transaction.currency, reference: result.transaction.reference, description: result.description };
+    await Promise.all([
+      sendTransactionEmail({ accountId: result.sourceAccountId, direction: 'debit', ...alert }),
+      sendTransactionEmail({ accountId: result.destinationAccountId, direction: 'credit', ...alert }),
+    ]);
+  }
+  delete result.sourceAccountId; delete result.destinationAccountId; delete result.description;
+  return result;
 }
