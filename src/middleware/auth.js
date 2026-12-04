@@ -48,16 +48,18 @@ export async function requireStaff(req, _res, next) {
   if (!token) throw unauthorized();
   const { rows } = await query(
     `SELECT s.id AS session_id, st.id, st.email, st.full_name,
-            COALESCE(array_agg(DISTINCT rp.permission_code) FILTER (WHERE rp.permission_code IS NOT NULL), '{}') AS permissions
+            COALESCE(array_agg(DISTINCT rp.permission_code) FILTER (WHERE rp.permission_code IS NOT NULL), '{}') AS permissions,
+            COALESCE(array_agg(DISTINCT r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS role_codes
        FROM user_sessions s
        JOIN staff_users st ON st.id = s.staff_id AND st.status = 'active'
        LEFT JOIN staff_role_assignments sra ON sra.staff_id = st.id
+       LEFT JOIN roles r ON r.id = sra.role_id
        LEFT JOIN role_permissions rp ON rp.role_id = sra.role_id
       WHERE s.token_hash = $1 AND s.kind = 'staff' AND s.revoked_at IS NULL AND s.expires_at > now()
       GROUP BY s.id, st.id`, [hashToken(token)]);
   if (!rows[0]) throw unauthorized();
   checkCsrf(req, 'staff');
-  req.staff = { ...rows[0], permissions: new Set(rows[0].permissions) };
+  req.staff = { ...rows[0], permissions: new Set(rows[0].permissions), roleCodes: new Set(rows[0].role_codes) };
   next();
 }
 
