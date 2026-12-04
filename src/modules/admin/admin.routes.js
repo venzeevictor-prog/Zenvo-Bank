@@ -21,7 +21,7 @@ const createCustomerSchema = z.object({
   fullName: z.string().trim().min(2).max(120),
   countryCode: z.string().length(2).transform(v => v.toUpperCase()),
   initialPassword: z.string().min(12).max(128),
-  phone: z.string().regex(/^\\+[1-9]\\d{6,14}$/).optional(),
+  phone: z.string().regex(/^\+[1-9]\d{6,14}$/).optional(),
   nationality: z.string().length(2).transform(v => v.toUpperCase()).optional()
 });
 adminRouter.post('/customers', requirePermission('customers.create'), validate(createCustomerSchema), async (req, res) => {
