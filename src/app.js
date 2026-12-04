@@ -13,6 +13,7 @@ import { transfersRouter } from './modules/transfers/transfers.routes.js';
 import { statementsRouter } from './modules/statements/statements.routes.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
 import { paymentWebhooksRouter } from './modules/payments/webhooks.routes.js';
+import { depositCustomerRouter, depositStaffRouter } from './modules/payments/deposits.routes.js';
 
 export function createApp() {
   const app = express();
@@ -35,6 +36,8 @@ export function createApp() {
   });
 
   app.use('/api/v1/webhooks', paymentWebhooksRouter); // Public endpoint; authenticity is enforced by provider signature.
+  app.use('/api/v1/admin', depositStaffRouter);
+  app.use('/api/v1', depositCustomerRouter);
   app.use('/api/v1', publicRouter);
   app.use('/api/v1/auth', customerAuthRouter);
   app.use('/api/v1/admin/auth', staffAuthRouter);
