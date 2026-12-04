@@ -48,7 +48,7 @@ customer.get('/beneficiaries', async (req, res) => {
 });
 
 customer.post('/beneficiaries', validate(z.object({
-  accountIdentifier: z.string().regex(/^ZB\\d{10}$/),
+  accountIdentifier: z.string().regex(/^ZB\d{10}$/),
   label: z.string().trim().min(2).max(60),
 })), async (req, res) => {
   const found = await lookupRecipient(req.validated.accountIdentifier);
