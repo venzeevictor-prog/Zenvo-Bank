@@ -12,13 +12,8 @@ test('Phase 1 customer account, beneficiary, session and password workflows', as
     assert.equal(currencies.status, 200);
     assert.ok(currencies.body.currencies.some(c => c.code === 'USD'));
 
-    const opened = await owner.client.post('/api/v1/accounts', { currency: 'USD' });
-    assert.equal(opened.status, 201);
-    assert.equal(opened.body.account.currency, 'USD');
-    assert.equal(opened.body.account.status, 'active');
-
-    const duplicate = await owner.client.post('/api/v1/accounts', { currency: 'USD' });
-    assert.equal(duplicate.status, 409);
+    const selfOpened = await owner.client.post('/api/v1/accounts', { currency: 'USD' });
+    assert.equal(selfOpened.status, 404, 'customers cannot open their own bank accounts');
 
     const beneficiary = await owner.client.post('/api/v1/beneficiaries', {
       accountIdentifier: recipient.account.public_identifier,
