@@ -51,6 +51,12 @@ test('Phase 1 customer account, beneficiary, session and password workflows', as
     assert.equal(revoked.body.revoked, 1);
     assert.equal((await secondDevice.get('/api/v1/me')).status, 401);
 
+    const changed = await owner.client.post('/api/v1/me/password', { currentPassword: PASSWORD, newPassword: 'Changed-Secure-Password-2026' });
+    assert.equal(changed.status, 200);
+    assert.equal((await owner.client.get('/api/v1/me')).status, 200);
+    const changedLogin = await new Client(server.base).post('/api/v1/auth/login', { email: owner.email, password: 'Changed-Secure-Password-2026' });
+    assert.equal(changedLogin.status, 200);
+
     const resetRequest = await new Client(server.base).post('/api/v1/auth/password/forgot', { email: owner.email });
     assert.equal(resetRequest.status, 200);
     assert.ok(resetRequest.body.devResetToken);
