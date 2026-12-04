@@ -98,13 +98,12 @@ test('debit adjustments cannot overdraw; they post when funds exist', async () =
 });
 
 test('funding rules: provider/bank reference required for deposits; reason/direction must match; promo credits disabled', async () => {
-  assert.equal((await create(accountant, adjBody({ reasonCode: 'DEPOSIT_CONFIRMED' }))).body.error.code, 'external_reference_required');
+  assert.equal((await create(accountant, adjBody({ reasonCode: 'DEPOSIT_CONFIRMED', externalReference: 'BANK-REF-1' }))).body.error.code, 'deposit_notice_required');
   assert.equal((await create(accountant, adjBody({ reasonCode: 'FEE_CHARGE' }))).body.error.code, 'reason_direction_mismatch');
   assert.equal((await create(accountant, adjBody({ reasonCode: 'NOPE_REASON' }))).body.error.code, 'invalid_reason');
   assert.equal((await create(accountant, adjBody({ reasonCode: 'PROMOTIONAL_CREDIT' }))).body.error.code, 'promo_disabled');
   const dep = await create(accountant, adjBody({ reasonCode: 'DEPOSIT_CONFIRMED', externalReference: 'PROV-REF-7781', amount: '100.00' }));
-  assert.equal(dep.body.adjustment.status, 'posted');
-  assert.equal(dep.body.adjustment.external_reference_verified, false, 'manual attestation is NOT provider verification');
+  assert.equal(dep.body.error.code, 'deposit_notice_required', 'staff cannot directly create a deposit credit without a customer notice');
 });
 
 test('validation: precision, explanation length, missing idempotency key, closed/unknown accounts', async () => {

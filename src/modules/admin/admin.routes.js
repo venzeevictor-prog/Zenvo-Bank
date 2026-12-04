@@ -103,6 +103,7 @@ const adjustmentSchema = z.object({
   internalReference: z.string().trim().min(3).max(100),
   externalReference: z.string().trim().min(3).max(100).optional(),
   evidenceRef: z.string().trim().max(300).optional(),
+  depositNoticeId: z.uuid().optional(),
 });
 const idKey = (req) => {
   const k = req.get('idempotency-key');
