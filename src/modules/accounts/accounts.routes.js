@@ -1,14 +1,20 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { query } from '../../database/pool.js';
+import { query, withTx } from '../../database/pool.js';
 import { requireUser } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
-import { notFound } from '../../utils/errors.js';
+import { badRequest, conflict, notFound, unprocessable } from '../../utils/errors.js';
 import { formatDb } from '../../utils/money.js';
 import { getBalances, publicBalances } from '../ledger/ledger.service.js';
-import { setPin } from '../auth/auth.service.js';
+import { openCustomerAccount, setPin } from '../auth/auth.service.js';
+import * as passwordReset from '../auth/password-reset.service.js';
+import { audit } from '../../services/audit.js';
 
 export const publicRouter = Router();
+publicRouter.get('/currencies', async (_req, res) => {
+  const { rows } = await query('SELECT code, name, symbol, decimals FROM currencies WHERE enabled = true ORDER BY code');
+  res.json({ currencies: rows });
+});
 publicRouter.get('/countries', async (_req, res) => {
   const { rows } = await query(
     `SELECT code, name, calling_code, default_currency FROM countries WHERE onboarding_enabled ORDER BY name`);
@@ -105,6 +111,90 @@ customerRouter.get('/transactions/:reference/receipt', async (req, res) => {
 <tr><th>Status</th><td>${esc(r.status)}</td></tr><tr><th>Amount</th><td>${esc(r.amount)} ${esc(r.currency)} (${esc(r.direction)})</td></tr>
 <tr><th>Fee</th><td>${esc(r.fee)} ${esc(r.currency)}</td></tr><tr><th>Counterparty</th><td>${esc(r.counterparty.name)} ${esc(r.counterparty.account ?? '')}</td></tr>
 <tr><th>Date (UTC)</th><td>${esc(new Date(r.created_at).toISOString())}</td></tr></table>`);
+});
+
+
+/* ---------- Phase 1: account management ---------- */
+customerRouter.post('/accounts', validate(z.object({ currency: z.string().length(3).transform(v => v.toUpperCase()) })), async (req, res) => {
+  const currency = req.validated.currency;
+  if (req.user.status !== 'active') throw unprocessable('account_not_active', 'Verify your email and activate your account before opening another account');
+  if (!(await query('SELECT 1 FROM currencies WHERE code = $1 AND enabled = true', [currency])).rows[0])
+    throw unprocessable('currency_unavailable', 'This currency is not currently available');
+  const account = await withTx(async (client) => {
+    try {
+      const created = await openCustomerAccount(client, req.user.id, currency);
+      await client.query("UPDATE customer_accounts SET status = 'active', updated_at = now() WHERE id = $1", [created.id]);
+      await audit(client, { actorType: 'customer', actorId: req.user.id, action: 'customer.account_opened', entityType: 'customer_account', entityId: created.id, ip: req.ip, details: { currency } });
+      return { ...created, status: 'active' };
+    } catch (error) {
+      if (error.code === '23505') throw conflict('currency_account_exists', 'You already have an open account in this currency');
+      throw error;
+    }
+  });
+  res.status(201).json({ account });
+});
+
+customerRouter.post('/me/display-currency', validate(z.object({ currency: z.string().length(3).transform(v => v.toUpperCase()) })), async (req, res) => {
+  const { rows } = await query("SELECT 1 FROM customer_accounts WHERE user_id = $1 AND currency = $2 AND status = 'active'", [req.user.id, req.validated.currency]);
+  if (!rows[0]) throw unprocessable('currency_account_required', 'Open an active account in this currency first');
+  await query('UPDATE users SET display_currency = $2, updated_at = now() WHERE id = $1', [req.user.id, req.validated.currency]);
+  await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip, details) VALUES ('customer',$1,'customer.display_currency_changed','user',$1,$2,$3)",
+    [req.user.id, req.ip, JSON.stringify({ currency: req.validated.currency })]);
+  res.json({ displayCurrency: req.validated.currency });
+});
+
+/* ---------- Phase 1: saved internal beneficiaries ---------- */
+customerRouter.get('/beneficiaries', async (req, res) => {
+  const { rows } = await query(
+    `SELECT b.id, b.label, a.public_identifier, a.currency, a.status, p.full_name
+       FROM beneficiaries b JOIN customer_accounts a ON a.id = b.customer_account_id
+       JOIN user_profiles p ON p.user_id = a.user_id WHERE b.user_id = $1 ORDER BY b.created_at DESC`, [req.user.id]);
+  res.json({ beneficiaries: rows.map(b => ({ ...b, name: maskName(b.full_name) })) });
+});
+customerRouter.post('/beneficiaries', validate(z.object({ accountIdentifier: z.string().regex(/^ZB\\d{10}$/), label: z.string().trim().min(2).max(60) })), async (req, res) => {
+  const target = (await query(
+    `SELECT a.id, a.public_identifier, a.currency, p.full_name FROM customer_accounts a
+       JOIN user_profiles p ON p.user_id = a.user_id WHERE a.public_identifier = $1 AND a.status = 'active'`,
+    [req.validated.accountIdentifier])).rows[0];
+  if (!target) throw notFound('Active recipient account not found');
+  try {
+    const { rows } = await query('INSERT INTO beneficiaries (user_id, customer_account_id, label) VALUES ($1,$2,$3) RETURNING id, label, created_at',
+      [req.user.id, target.id, req.validated.label]);
+    await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip) VALUES ('customer',$1,'customer.beneficiary_added','beneficiary',$2,$3)",
+      [req.user.id, rows[0].id, req.ip]);
+    res.status(201).json({ beneficiary: { ...rows[0], accountIdentifier: target.public_identifier, currency: target.currency, name: maskName(target.full_name) } });
+  } catch (error) {
+    if (error.code === '23505') throw conflict('beneficiary_exists', 'This recipient is already saved');
+    throw error;
+  }
+});
+customerRouter.delete('/beneficiaries/:id', async (req, res) => {
+  if (!z.uuid().safeParse(req.params.id).success) throw notFound('Beneficiary not found');
+  const { rowCount } = await query('DELETE FROM beneficiaries WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
+  if (!rowCount) throw notFound('Beneficiary not found');
+  await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip) VALUES ('customer',$1,'customer.beneficiary_removed','beneficiary',$2,$3)",
+    [req.user.id, req.params.id, req.ip]);
+  res.status(204).end();
+});
+
+/* ---------- Phase 1: session and password security ---------- */
+customerRouter.get('/sessions', async (req, res) => {
+  const { rows } = await query(`SELECT id, ip, user_agent, created_at, expires_at, revoked_at
+    FROM user_sessions WHERE kind = 'customer' AND user_id = $1 AND expires_at > now()
+    ORDER BY created_at DESC LIMIT 50`, [req.user.id]);
+  res.json({ sessions: rows.map(s => ({ ...s, current: s.id === req.user.session_id })) });
+});
+customerRouter.delete('/sessions/:id', async (req, res) => {
+  if (!z.uuid().safeParse(req.params.id).success) throw notFound('Session not found');
+  if (req.params.id === req.user.session_id) throw badRequest('current_session', 'Use Sign out to end the current session');
+  const { rowCount } = await query("UPDATE user_sessions SET revoked_at = now() WHERE id = $1 AND kind = 'customer' AND user_id = $2 AND revoked_at IS NULL", [req.params.id, req.user.id]);
+  if (!rowCount) throw notFound('Active session not found');
+  await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip) VALUES ('customer',$1,'customer.session_revoked','user_session',$2,$3)",
+    [req.user.id, req.params.id, req.ip]);
+  res.status(204).end();
+});
+customerRouter.post('/me/password', validate(z.object({ currentPassword: z.string().min(1).max(128), newPassword: z.string().min(12).max(128) })), async (req, res) => {
+  res.json(await passwordReset.changePassword(req.user.id, req.validated.currentPassword, req.validated.newPassword, req.user.session_id, req.ip));
 });
 
 customerRouter.get('/notifications', validate(page, 'query'), async (req, res) => {
