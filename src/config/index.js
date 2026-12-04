@@ -33,6 +33,5 @@ export function validateConfig() {
   if (config.isProd && !config.resendApiKey) problems.push('RESEND_API_KEY is required in production');
   if (config.isProd && !config.resendFromEmail) problems.push('RESEND_FROM_EMAIL is required in production');
   if (config.isProd && !config.appBaseUrl.startsWith('https://')) problems.push('APP_BASE_URL must be an HTTPS URL in production');
-  if (config.isProd && !/^https:\\/\\//i.test(config.appBaseUrl)) problems.push('APP_BASE_URL must be an HTTPS URL in production');
   if (problems.length) throw new Error(`Invalid configuration: ${problems.join('; ')}`);
 }
