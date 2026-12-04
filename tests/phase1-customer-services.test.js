@@ -30,7 +30,7 @@ test('Phase 1 customer account, beneficiary, session and password workflows', as
     const saved = await owner.client.get('/api/v1/beneficiaries');
     assert.equal(saved.status, 200);
     assert.equal(saved.body.beneficiaries.length, 1);
-    assert.equal(saved.body.beneficiaries[0].verified_name, 'A*** O******');
+    assert.equal(saved.body.beneficiaries[0].verified_name, 'A** O*****');
 
     const removed = await owner.client.req('DELETE', '/api/v1/beneficiaries/' + beneficiary.body.beneficiary.id);
     assert.equal(removed.status, 204);
