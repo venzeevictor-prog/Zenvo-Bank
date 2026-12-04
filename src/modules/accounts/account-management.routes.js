@@ -47,7 +47,7 @@ customer.get('/beneficiaries', async (req, res) => {
 
 customer.post('/beneficiaries', validate(z.object({
   accountIdentifier: z.string().regex(/^ZB\\d{10}$/),
-  label: z.string().trim().min(2).max(80),
+  label: z.string().trim().min(2).max(60),
 })), async (req, res) => {
   const found = await lookupRecipient(req.validated.accountIdentifier);
   const recipient = (await query("SELECT id, user_id, currency, public_identifier FROM customer_accounts WHERE public_identifier=$1 AND status='active'", [req.validated.accountIdentifier])).rows[0];
