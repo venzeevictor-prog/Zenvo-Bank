@@ -2,22 +2,27 @@
 
 ## Customer deposits: manual commercial-bank workflow
 
-Customers deposit physical cash at a branch/agent or transfer money to ZenvoBank's designated bank account. They then submit a deposit request:
+Customers deposit physical cash at a branch/agent or transfer funds to ZenvoBank's designated receiving bank account. Receiving account instructions are configured by authorized staff and displayed to signed-in customers:
 
-- `POST /api/v1/deposits` (authenticated customer; CSRF + Idempotency-Key)
-- `GET /api/v1/deposits` (customer's own requests)
+- `GET /api/v1/deposit-instructions`
+- `POST /api/v1/admin/deposit-receiving-accounts` (staff with `settings.manage`)
 
-Required request fields: `customerAccountId`, `method` (`cash` or `bank_transfer`), `amount`, and `externalReference` (cash receipt number or bank transfer reference). Optional: `senderName`, `evidenceRef`, `note`.
+Customers submit a deposit notice after paying:
 
-Staff workflow:
+- `POST /api/v1/deposit-notices` (authenticated customer; CSRF + Idempotency-Key)
+- `GET /api/v1/deposit-notices` (customer's own notices)
 
-1. Authorized staff review the submitted request in `GET /api/v1/admin/deposits`.
-2. Staff independently check the physical cash receipt/cashbook or incoming bank statement, confirming beneficiary account, amount, currency, sender and transaction reference.
-3. Staff verify with `POST /api/v1/admin/deposits/:id/verify` and provide a verification note. Rejections use `POST /api/v1/admin/deposits/:id/reject`.
-4. Verification creates a `DEPOSIT_CONFIRMED` adjustment using the existing accounting approval rules. It does **not** credit the customer account immediately.
-5. A separate authorized approver posts the adjustment via the existing `POST /api/v1/admin/adjustments/:id/approve` workflow. The adjustment's audit trail and double-entry journal are authoritative.
+Required fields: `customerAccountId`, `amount`, `method` (`cash_at_branch` or `bank_transfer`), `depositorName`, `sourceReference`, and `depositDate`. Bank transfers also require `sourceBank`. Optional fields: `note` and `evidenceRef`.
 
-The customer request and staff verification are idempotent/state-guarded. Customers cannot verify their own deposits or create ledger credits. Staff must never rely on a screenshot alone when a bank statement/cash record can be checked. The `externalReference` is a reconciliation key, not proof of settlement.
+## Staff verification and approval
+
+1. Staff review `GET /api/v1/admin/deposit-notices`.
+2. Staff independently check the physical cash receipt/cashbook or incoming bank statement, confirming the receiving account, amount, currency, depositor and transaction reference.
+3. Staff verify with `POST /api/v1/admin/deposit-notices/:id/verify` and provide a verification note. Rejections use `POST /api/v1/admin/deposit-notices/:id/reject`.
+4. Verification creates a `DEPOSIT_CONFIRMED` accounting adjustment. The customer balance remains unchanged while the adjustment awaits approval.
+5. A different authorized approver posts it through `POST /api/v1/admin/adjustments/:id/approve`. The existing double-entry ledger, approval rules and audit trail remain authoritative. Deposits always require at least one independent approver, even below the normal small-adjustment auto-post threshold.
+
+The generic adjustment endpoint cannot create a `DEPOSIT_CONFIRMED` credit without a staff-verified customer deposit notice. Customer requests and verification are idempotent/state-guarded. A screenshot or customer-supplied reference is not proof of settlement; staff must independently verify against bank/cash records.
 
 ## Provider webhooks
 
@@ -29,4 +34,4 @@ Local and international payouts require a separate provider adapter, payee valid
 
 ## Production readiness
 
-No live provider is configured. Bank account details, cash branch/agent procedures, provider credentials, regulated partner arrangements, KYC/AML/sanctions controls, staff MFA, reconciliation, incident handling and legal/compliance review must be completed before live funds are accepted or moved.
+No live provider is configured. Actual receiving bank details, cash branch/agent procedures, provider credentials, regulated partner arrangements, KYC/AML/sanctions controls, staff MFA, reconciliation, incident handling and legal/compliance review must be completed before live funds are accepted or moved.
