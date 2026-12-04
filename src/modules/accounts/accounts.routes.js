@@ -139,11 +139,13 @@ customerRouter.post('/accounts', validate(z.object({ currency: z.string().length
 });
 
 customerRouter.post('/me/display-currency', validate(z.object({ currency: z.string().length(3).transform(v => v.toUpperCase()) })), async (req, res) => {
-  const { rows } = await query("SELECT 1 FROM customer_accounts WHERE user_id = $1 AND currency = $2 AND status = 'active'", [req.user.id, req.validated.currency]);
-  if (!rows[0]) throw unprocessable('currency_account_required', 'Open an active account in this currency first');
-  await query('UPDATE users SET display_currency = $2, updated_at = now() WHERE id = $1', [req.user.id, req.validated.currency]);
-  await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip, details) VALUES ('customer',$1,'customer.display_currency_changed','user',$2,$3,$4)",
-    [req.user.id, req.user.id, req.ip, JSON.stringify({ currency: req.validated.currency })]);
+  await withTx(async (client) => {
+    const { rows } = await client.query("SELECT 1 FROM customer_accounts WHERE user_id = $1 AND currency = $2 AND status = 'active'", [req.user.id, req.validated.currency]);
+    if (!rows[0]) throw unprocessable('currency_account_required', 'Open an active account in this currency first');
+    await client.query('UPDATE users SET display_currency = $2, updated_at = now() WHERE id = $1', [req.user.id, req.validated.currency]);
+    await audit(client, { actorType: 'customer', actorId: req.user.id, action: 'customer.display_currency_changed',
+      entityType: 'user', entityId: req.user.id, ip: req.ip, details: { currency: req.validated.currency } });
+  });
   res.json({ displayCurrency: req.validated.currency });
 });
 
@@ -159,33 +161,36 @@ customerRouter.post('/beneficiaries', validate(z.object({
   accountIdentifier: z.string().regex(/^ZB\d{10}$/),
   label: z.string().trim().min(2).max(60),
 })), async (req, res) => {
-  const target = (await query(
-    `SELECT a.id, a.user_id, a.public_identifier, a.currency, p.full_name
-       FROM customer_accounts a JOIN user_profiles p ON p.user_id = a.user_id
-      WHERE a.public_identifier = $1 AND a.status = 'active'`,
-    [req.validated.accountIdentifier])).rows[0];
-  if (!target) throw notFound('Active recipient account not found');
-  if (target.user_id === req.user.id) throw unprocessable('own_account', 'You cannot save your own account as a beneficiary');
-  const { rows } = await query(
-    `INSERT INTO beneficiaries (user_id, customer_account_id, label)
-     VALUES ($1,$2,$3)
-     ON CONFLICT (user_id, customer_account_id)
-     DO UPDATE SET label = EXCLUDED.label, updated_at = now()
-     RETURNING id, label, created_at`,
-    [req.user.id, target.id, req.validated.label]);
-  await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip) VALUES ('customer',$1,'customer.beneficiary_saved','beneficiary',$2,$3)",
-    [req.user.id, rows[0].id, req.ip]);
-  res.status(201).json({ beneficiary: {
-    ...rows[0], accountIdentifier: target.public_identifier, account_identifier: target.public_identifier,
-    currency: target.currency, name: maskName(target.full_name), verified_name: maskName(target.full_name),
-  } });
+  const beneficiary = await withTx(async (client) => {
+    const target = (await client.query(
+      `SELECT a.id, a.user_id, a.public_identifier, a.currency, p.full_name
+         FROM customer_accounts a JOIN user_profiles p ON p.user_id = a.user_id
+        WHERE a.public_identifier = $1 AND a.status = 'active'`,
+      [req.validated.accountIdentifier])).rows[0];
+    if (!target) throw notFound('Active recipient account not found');
+    if (target.user_id === req.user.id) throw unprocessable('own_account', 'You cannot save your own account as a beneficiary');
+    const { rows } = await client.query(
+      `INSERT INTO beneficiaries (user_id, customer_account_id, label)
+       VALUES ($1,$2,$3)
+       ON CONFLICT (user_id, customer_account_id)
+       DO UPDATE SET label = EXCLUDED.label, updated_at = now()
+       RETURNING id, label, created_at`,
+      [req.user.id, target.id, req.validated.label]);
+    await audit(client, { actorType: 'customer', actorId: req.user.id, action: 'customer.beneficiary_saved',
+      entityType: 'beneficiary', entityId: rows[0].id, ip: req.ip, details: { currency: target.currency } });
+    return { ...rows[0], accountIdentifier: target.public_identifier, account_identifier: target.public_identifier,
+      currency: target.currency, name: maskName(target.full_name), verified_name: maskName(target.full_name) };
+  });
+  res.status(201).json({ beneficiary });
 });
 customerRouter.delete('/beneficiaries/:id', async (req, res) => {
   if (!z.uuid().safeParse(req.params.id).success) throw notFound('Beneficiary not found');
-  const { rowCount } = await query('DELETE FROM beneficiaries WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
-  if (!rowCount) throw notFound('Beneficiary not found');
-  await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip) VALUES ('customer',$1,'customer.beneficiary_removed','beneficiary',$2,$3)",
-    [req.user.id, req.params.id, req.ip]);
+  await withTx(async (client) => {
+    const { rowCount } = await client.query('DELETE FROM beneficiaries WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
+    if (!rowCount) throw notFound('Beneficiary not found');
+    await audit(client, { actorType: 'customer', actorId: req.user.id, action: 'customer.beneficiary_removed',
+      entityType: 'beneficiary', entityId: req.params.id, ip: req.ip });
+  });
   res.status(204).end();
 });
 
@@ -197,20 +202,26 @@ customerRouter.get('/sessions', async (req, res) => {
   res.json({ sessions: rows.map(s => ({ ...s, current: s.id === req.user.session_id })) });
 });
 customerRouter.post('/sessions/revoke-others', async (req, res) => {
-  const { rowCount } = await query(
-    "UPDATE user_sessions SET revoked_at = now() WHERE kind = 'customer' AND user_id = $1 AND id <> $2 AND revoked_at IS NULL AND expires_at > now()",
-    [req.user.id, req.user.session_id]);
-  await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip, details) VALUES ('customer',$1,'customer.other_sessions_revoked','user',$2,$3,$4)",
-    [req.user.id, req.user.id, req.ip, JSON.stringify({ count: rowCount })]);
-  res.json({ revoked: rowCount });
+  const revoked = await withTx(async (client) => {
+    const { rowCount } = await client.query(
+      "UPDATE user_sessions SET revoked_at = now() WHERE kind = 'customer' AND user_id = $1 AND id <> $2 AND revoked_at IS NULL AND expires_at > now()",
+      [req.user.id, req.user.session_id]);
+    await audit(client, { actorType: 'customer', actorId: req.user.id, action: 'customer.other_sessions_revoked',
+      entityType: 'user', entityId: req.user.id, ip: req.ip, details: { count: rowCount } });
+    return rowCount;
+  });
+  res.json({ revoked });
 });
 customerRouter.delete('/sessions/:id', async (req, res) => {
   if (!z.uuid().safeParse(req.params.id).success) throw notFound('Session not found');
   if (req.params.id === req.user.session_id) throw badRequest('current_session', 'Use Sign out to end the current session');
-  const { rowCount } = await query("UPDATE user_sessions SET revoked_at = now() WHERE id = $1 AND kind = 'customer' AND user_id = $2 AND revoked_at IS NULL", [req.params.id, req.user.id]);
-  if (!rowCount) throw notFound('Active session not found');
-  await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip) VALUES ('customer',$1,'customer.session_revoked','user_session',$2,$3)",
-    [req.user.id, req.params.id, req.ip]);
+  await withTx(async (client) => {
+    const { rowCount } = await client.query("UPDATE user_sessions SET revoked_at = now() WHERE id = $1 AND kind = 'customer' AND user_id = $2 AND revoked_at IS NULL",
+      [req.params.id, req.user.id]);
+    if (!rowCount) throw notFound('Active session not found');
+    await audit(client, { actorType: 'customer', actorId: req.user.id, action: 'customer.session_revoked',
+      entityType: 'user_session', entityId: req.params.id, ip: req.ip });
+  });
   res.status(204).end();
 });
 customerRouter.post('/me/password', validate(z.object({ currentPassword: z.string().min(1).max(128), newPassword: z.string().min(12).max(128) })), async (req, res) => {
