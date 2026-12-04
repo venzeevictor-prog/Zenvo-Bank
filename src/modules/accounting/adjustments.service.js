@@ -35,6 +35,13 @@ async function postAdjustment(client, adj, actorStaffId, ip) {
   const { rows } = await client.query(
     `UPDATE account_adjustments SET status = 'posted', financial_transaction_id = $2, decided_at = now(), updated_at = now() WHERE id = $1 RETURNING *`,
     [adj.id, tx.id]);
+  if (adj.reason_code === 'DEPOSIT_CONFIRMED') {
+    const notice = await client.query(
+      `UPDATE customer_deposit_notices SET status = 'posted', updated_at = now()
+        WHERE adjustment_id = $1 AND status IN ('verifying', 'awaiting_approval')`,
+      [adj.id]);
+    if (notice.rowCount !== 1) throw conflict('deposit_notice_posting_mismatch', 'The verified deposit notice could not be moved to posted status');
+  }
   await notify(client, acct.user_id, 'account', credit ? 'Account credited' : 'Account debited',
     `${credit ? 'Credit' : 'Debit'} of ${amountText} ${adj.currency} posted. Ref ${tx.reference}.`);
   await audit(client, { actorType: 'staff', actorId: actorStaffId, action: 'adjustment.posted', entityType: 'account_adjustment', entityId: adj.id, ip,
@@ -110,7 +117,9 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     if (required === 0) adj = await postAdjustment(client, adj, staff.id, ip);
     return { adjustment: adj, replayed: false };
   });
-  if (!result.replayed && result.adjustment.status === 'posted') await emailPostedAdjustment(result.adjustment);
+  if (!result.replayed && result.adjustment.status === 'posted') {
+    result.email = await emailPostedAdjustment(result.adjustment);
+  }
   return result;
 }
 
