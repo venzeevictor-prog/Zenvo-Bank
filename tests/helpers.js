@@ -41,6 +41,12 @@ export class Client {
   put = (p, b = {}, h) => this.req('PUT', p, b, h);
 }
 
+export async function loginWithOtp(client, email, password = PASSWORD) {
+  const challenge = await client.post('/api/v1/auth/login', { email, password });
+  if (challenge.status !== 200 || !challenge.body.otpRequired || !challenge.body.devOtp) return challenge;
+  return client.post('/api/v1/auth/login/otp/verify', { challengeId: challenge.body.challengeId, otp: challenge.body.devOtp });
+}
+
 export async function registerCustomer(base, { country = 'NG', verify = true, pin = true } = {}) {
   const client = new Client(base);
   const email = `${uid()}@test.zenvobank.local`;
