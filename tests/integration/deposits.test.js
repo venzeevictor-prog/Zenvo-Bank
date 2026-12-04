@@ -35,7 +35,7 @@ test('customer cash/bank deposit notice is not credited until staff verification
     '/api/v1/admin/deposit-notices/' + submitted.body.notice.id + '/verify',
     { verificationNote: 'Matched the incoming transfer against the bank statement.' }
   );
-  assert.equal(verified.status, 200);
+  assert.equal(verified.status, 200, JSON.stringify(verified.body));
   assert.equal(verified.body.notice.status, 'awaiting_approval');
   assert.deepEqual(await balanceOf(customer.client, accountId), before);
 
