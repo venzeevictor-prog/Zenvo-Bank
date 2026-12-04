@@ -23,8 +23,8 @@ This repository contains a backend foundation and a connected web console. It is
 | Password reset/change, session listing and remote revocation | Implemented; production email delivery still needs a provider |
 | KYC workflow/provider and phone verification | Not implemented |
 | Live support chat, real-time notifications, email/SMS delivery | Not implemented |
-| Signed, idempotent payment webhook inbox (no automatic settlement) | Implemented foundation; provider adapter still required |
-| Provider API adapters, payment initialization, customer payment intents, settlement worker | Not implemented |
+| Customer cash/bank-transfer deposit requests and staff verification queue | Implemented; credit still requires separate accounting approval |\n| Signed, idempotent payment webhook inbox (no automatic settlement) | Implemented foundation; provider adapter still required |
+| Outgoing local/international transfer provider adapters and bank reconciliation | Not implemented |
 | Provider/bank reconciliation, transfer limits, velocity controls, sanctions screening | Not implemented |
 | Production deployment and live payment-provider verification | Not tested/deployed |
 
@@ -57,9 +57,9 @@ Base path: `/api/v1`. JSON requests use cookie sessions. Authenticated writes re
 
 Public: `GET /countries`, `GET /available-currencies`, `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/login`, `POST /auth/password/forgot`, `POST /auth/password/reset`.
 
-Customer: `POST /auth/logout`, `GET /me`, `POST /me/pin`, `POST /me/password`, `POST /me/display-currency`, `GET|POST /accounts`, `GET /accounts/:id`, `GET /accounts/:id/transactions`, `GET|POST /beneficiaries`, `DELETE /beneficiaries/:id`, `GET /sessions`, `DELETE /sessions/:id`, `POST /sessions/revoke-others`, `GET /transactions/:reference`, `GET /transactions/:reference/receipt`, `GET /notifications`, `POST /transfers/internal/lookup`, `POST /transfers/internal`.
+Customer: `POST /deposits`, `GET /deposits` (submit and track cash/bank-transfer deposit evidence); `POST /auth/logout`, `GET /me`, `POST /me/pin`, `POST /me/password`, `POST /me/display-currency`, `GET|POST /accounts`, `GET /accounts/:id`, `GET /accounts/:id/transactions`, `GET|POST /beneficiaries`, `DELETE /beneficiaries/:id`, `GET /sessions`, `DELETE /sessions/:id`, `POST /sessions/revoke-others`, `GET /transactions/:reference`, `GET /transactions/:reference/receipt`, `GET /notifications`, `POST /transfers/internal/lookup`, `POST /transfers/internal`.
 
-Staff: `POST /admin/auth/login`, `GET /admin/auth/me`, `GET /admin/customers`, `GET /admin/customers/:id`, `POST /admin/accounts/:id/status`, `GET /admin/ledger`, `GET /admin/reconciliation/ledger-integrity`, `GET|POST /admin/adjustments`, `POST /admin/adjustments/:id/approve|reject`, `GET /admin/audit-logs`.
+Staff: `POST /admin/auth/login`, `GET /admin/auth/me`, `GET /admin/customers`, `GET /admin/customers/:id`, `POST /admin/accounts/:id/status`, `GET /admin/ledger`, `GET /admin/reconciliation/ledger-integrity`, `GET /admin/deposits`, `POST /admin/deposits/:id/verify|reject`, `GET|POST /admin/adjustments`, `POST /admin/adjustments/:id/approve|reject`, `GET /admin/audit-logs`.
 
 ## Financial safety model
 
@@ -70,7 +70,7 @@ Staff: `POST /admin/auth/login`, `GET /admin/auth/me`, `GET /admin/customers`, `
 - Idempotency keys prevent duplicate transfer and adjustment submissions.
 - Non-production accounts are marked as test accounts; receipts should be treated as simulated funds.
 - Staff adjustments use typed counter-accounts and configurable approval thresholds. With no configured limit row, an adjustment requires two distinct approvers.
-- Provider references are not verified automatically yet. The existing internal ledger report is **not** external bank reconciliation.
+- Customer deposits are submitted with a cash receipt or incoming bank-transfer reference. Staff must independently verify funds against cash records or the bank statement. Verification creates a normal `DEPOSIT_CONFIRMED` accounting adjustment; the ledger is credited only after its separate approval workflow posts it.\n- Webhook receipt never credits customer balances. Incoming provider notifications are not a substitute for bank-statement/cash verification.\n- Outgoing local/international bank rails, provider adapters, FX execution and external bank reconciliation are not connected yet. The existing internal ledger report is **not** external bank reconciliation.
 
 ## Deployment cautions
 
