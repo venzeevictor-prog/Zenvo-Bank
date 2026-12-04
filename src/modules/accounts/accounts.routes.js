@@ -142,7 +142,7 @@ customerRouter.post('/me/display-currency', validate(z.object({ currency: z.stri
   const { rows } = await query("SELECT 1 FROM customer_accounts WHERE user_id = $1 AND currency = $2 AND status = 'active'", [req.user.id, req.validated.currency]);
   if (!rows[0]) throw unprocessable('currency_account_required', 'Open an active account in this currency first');
   await query('UPDATE users SET display_currency = $2, updated_at = now() WHERE id = $1', [req.user.id, req.validated.currency]);
-  await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip, details) VALUES ('customer',$1,'customer.display_currency_changed','user',$1,$2,$3)",
+  await query("INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip, details) VALUES ('customer',$1,'customer.display_currency_changed','user',$1::text,$2,$3)",
     [req.user.id, req.ip, JSON.stringify({ currency: req.validated.currency })]);
   res.json({ displayCurrency: req.validated.currency });
 });
