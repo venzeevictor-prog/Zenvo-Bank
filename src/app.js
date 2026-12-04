@@ -9,7 +9,6 @@ import { logger } from './services/logger.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { customerAuthRouter, staffAuthRouter } from './modules/auth/auth.routes.js';
 import { customerRouter, publicRouter } from './modules/accounts/accounts.routes.js';
-import { accountManagementRouter } from './modules/accounts/account-management.routes.js';
 import { transfersRouter } from './modules/transfers/transfers.routes.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
 
@@ -34,7 +33,6 @@ export function createApp() {
   });
 
   app.use('/api/v1', publicRouter);
-  app.use('/api/v1', accountManagementRouter);
   app.use('/api/v1/auth', customerAuthRouter);
   app.use('/api/v1/admin/auth', staffAuthRouter);
   app.use('/api/v1/transfers', transfersRouter);
