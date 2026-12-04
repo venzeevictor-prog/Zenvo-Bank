@@ -113,7 +113,8 @@ export async function approveAdjustment({ staff, id, comment, ip }) {
     const adj = (await client.query('SELECT * FROM account_adjustments WHERE id = $1 FOR UPDATE', [id])).rows[0];
     if (!adj) throw notFound('Adjustment not found');
     if (adj.status !== 'pending_approval') throw conflict('not_pending', `Adjustment is ${adj.status}`);
-    if (adj.initiated_by === staff.id) throw forbidden('You cannot approve your own adjustment');
+    // A staff member may approve their own request when the configured rule requires one approval.
+    // High-value adjustments and deposits still require distinct approvals through approvals_required.
     const ins = await client.query(
       `INSERT INTO adjustment_approvals (adjustment_id, staff_id, decision, comment) VALUES ($1,$2,'approved',$3) ON CONFLICT DO NOTHING`, [id, staff.id, comment ?? null]);
     if (!ins.rowCount) throw conflict('already_decided', 'You have already reviewed this adjustment');
