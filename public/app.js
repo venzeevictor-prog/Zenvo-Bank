@@ -84,7 +84,7 @@ $('#menu').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));
   if(resetToken){$('#reset-password [name=token]').value=resetToken;authScreen('reset');return}
   try{
     S.mode='customer';
-    const user=await api('/me');
+    const user=await api('/session');
     S.user=user;
     if(user.must_change_password){finishCustomerLogin(user);return}
     shell(false);
