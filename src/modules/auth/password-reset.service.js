@@ -3,7 +3,7 @@ import argon2 from 'argon2';
 import { audit } from '../../services/audit.js';
 import { sendMail } from '../../services/mailer.js';
 import { config } from '../../config/index.js';
-import { badRequest, unauthorized } from '../../utils/errors.js';
+import { unauthorized, unprocessable } from '../../utils/errors.js';
 import { hashToken, newToken } from '../../middleware/auth.js';
 import { hashSecret } from './auth.service.js';
 
@@ -39,7 +39,7 @@ export async function resetPassword(token, password, ip) {
       `SELECT id, user_id FROM password_reset_tokens
         WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
         FOR UPDATE`, [hashToken(token)]);
-    if (!rows[0]) throw badRequest('invalid_reset_token', 'Password reset link is invalid or expired');
+    if (!rows[0]) throw unprocessable('invalid_reset_token', 'Password reset link is invalid or expired');
     const tokenRow = rows[0];
     const passwordHash = await hashSecret(password);
     await client.query(
