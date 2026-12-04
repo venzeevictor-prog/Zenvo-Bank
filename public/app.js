@@ -83,7 +83,7 @@ async function supportView(staff){
  const base=supportPath(),params=new URLSearchParams({limit:'50',offset:'0'});
  if(staff&&S.supportStatus)params.set('status',S.supportStatus);
  const list=await api(base+'/conversations?'+params.toString()),items=list.conversations||[];const agents=staff?(await api('/admin/support/staff')).staff||[]:[];
- if(S.supportId&&!items.some(x=>x.id===S.supportId)&&!staff)S.supportId=null;
+ if(S.supportId&&!items.some(x=>x.id===S.supportId)){S.supportId=null;S.supportMessages=[];}
  if(S.supportId){try{const r=await api(base+'/conversations/'+S.supportId+'/messages');S.supportMessages=r.messages||[]}catch{S.supportId=null;S.supportMessages=[]}}
  const selected=items.find(x=>x.id===S.supportId);
  const ticketList=items.length?items.map(x=>'<button class="support-ticket '+(x.id===S.supportId?'selected':'')+'" data-support-open="'+esc(x.id)+'"><strong>'+esc(x.subject)+'</strong><div class="ticket-meta"><span class="tag '+esc(x.status)+'">'+esc(x.status)+'</span>'+(Number(x.unread_count)>0?'<span class="support-unread">'+esc(x.unread_count)+'</span>':'')+'</div><small>'+esc(x.category)+' · '+esc(when(x.last_message_at))+'</small><small>'+esc(x.last_message||'No messages yet')+'</small>'+(staff?'<small>'+esc(x.full_name||'Customer')+' · '+esc(x.email||'')+'</small>':'')+'</button>').join(''):'<div class="support-empty"><span>◉</span><b>No conversations yet</b><p>'+(staff?'New customer support requests will appear here.':'Start a conversation and our support team will reply here.')+'</p></div>';
