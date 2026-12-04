@@ -6,6 +6,7 @@ import { validate } from '../../middleware/validate.js';
 import { clearSessionCookies, requireStaff, requireUser, setSessionCookies } from '../../middleware/auth.js';
 import * as auth from './auth.service.js';
 import * as passwordReset from './password-reset.service.js';
+import * as loginOtp from './login-otp.service.js';
 
 const limiter = rateLimit({ windowMs: 15 * 60_000, limit: 30, standardHeaders: true, legacyHeaders: false,
   skip: () => !config.rateLimitEnabled, message: { error: { code: 'rate_limited', message: 'Too many requests' } } });
@@ -27,7 +28,16 @@ customerAuthRouter.post('/password/reset', validate(z.object({ token: z.string()
   res.json(await passwordReset.resetPassword(req.validated.token, req.validated.password, req.ip));
 });
 customerAuthRouter.post('/login', validate(loginSchema), async (req, res) => {
-  const { user, session } = await auth.loginCustomer(req.validated, req.ip, req.get('user-agent'));
+  const result = await auth.loginCustomer(req.validated, req.ip, req.get('user-agent'));
+  res.json(result);
+});
+customerAuthRouter.post('/login/otp/resend', validate(z.object({ challengeId: z.string().min(20).max(200) })), async (req, res) => {
+  res.json(await loginOtp.resendLoginOtp(req.validated.challengeId));
+});
+customerAuthRouter.post('/login/otp/verify', validate(z.object({
+  challengeId: z.string().min(20).max(200), otp: z.string().regex(/^\d{6}$/)
+})), async (req, res) => {
+  const { user, session } = await loginOtp.verifyLoginOtp(req.validated, req.ip, req.get('user-agent'));
   setSessionCookies(res, 'customer', session.token, session.ttlMs);
   res.json({ user });
 });

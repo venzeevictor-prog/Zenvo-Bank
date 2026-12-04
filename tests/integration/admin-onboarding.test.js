@@ -1,7 +1,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { query } from '../../src/database/pool.js';
-import { Client, PASSWORD, startServer, createStaff, uid } from '../helpers.js';
+import { Client, PASSWORD, startServer, createStaff, uid, loginWithOtp } from '../helpers.js';
 
 let srv;
 before(async () => { srv = await startServer(); });
@@ -25,7 +25,7 @@ test('authorized admin provisions customer and active bank account; first login 
   assert.match(stored.password_hash, /^\$argon2id\$/);
 
   const customer = new Client(srv.base);
-  const login = await customer.post('/api/v1/auth/login', { email, password: PASSWORD });
+  const login = await loginWithOtp(customer, email, PASSWORD);
   assert.equal(login.status, 200);
   assert.equal(login.body.user.mustChangePassword, true);
   assert.equal((await customer.get('/api/v1/me')).status, 403);

@@ -16,18 +16,22 @@ export const config = {
   dbPoolMax: Number(env.DATABASE_POOL_MAX || 10),
   sessionTtlHours: Number(env.SESSION_TTL_HOURS || 12),
   staffSessionTtlHours: Number(env.STAFF_SESSION_TTL_HOURS || 8),
-  // Dev/test only: return one-time tokens in API responses because no email provider is connected.
   exposeDevTokens: nodeEnv !== 'production',
-  // All accounts created outside production are flagged as test accounts (simulated money).
   accountsAreTest: nodeEnv !== 'production',
   rateLimitEnabled: nodeEnv !== 'test',
   paymentProvider: env.PAYMENT_PROVIDER || '',
   paymentWebhookSecret: env.PAYMENT_PROVIDER_WEBHOOK_SECRET || '',
+  resendApiKey: env.RESEND_API_KEY || '',
+  resendFromEmail: env.RESEND_FROM_EMAIL || '',
+  appBaseUrl: (env.APP_BASE_URL || 'http://localhost:3000').replace(/\/$/, ''),
 };
 
 export function validateConfig() {
   const problems = [];
   if (!config.databaseUrl) problems.push('DATABASE_URL is required');
   if (config.isProd && !config.dbSsl) problems.push('DATABASE_SSL=true is required in production');
+  if (config.isProd && !config.resendApiKey) problems.push('RESEND_API_KEY is required in production');
+  if (config.isProd && !config.resendFromEmail) problems.push('RESEND_FROM_EMAIL is required in production');
+  if (config.isProd && !config.appBaseUrl.startsWith('https://')) problems.push('APP_BASE_URL must be an HTTPS URL in production');
   if (problems.length) throw new Error(`Invalid configuration: ${problems.join('; ')}`);
 }

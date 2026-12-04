@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "description": "ZenvoBank - multi-currency digital banking platform (foundation, ledger, accounting)",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "NODE_ENV=development node --watch src/server.js",
@@ -22,6 +24,7 @@
     "helmet": "^8.1.0",
     "pg": "^8.16.0",
     "pino": "^9.9.0",
-    "zod": "^4.0.0"
+    "zod": "^4.0.0",
+    "resend": "^6.0.1"
   }
 }

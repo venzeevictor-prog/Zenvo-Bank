@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Client, PASSWORD, registerCustomer, startServer } from './helpers.js';
+import { Client, PASSWORD, registerCustomer, startServer, loginWithOtp } from './helpers.js';
 
 test('Phase 1 customer account, beneficiary, session and password workflows', async () => {
   const server = await startServer();
@@ -35,7 +35,7 @@ test('Phase 1 customer account, beneficiary, session and password workflows', as
     assert.equal((await owner.client.get('/api/v1/me')).body.display_currency, 'NGN');
 
     const secondDevice = new Client(server.base);
-    const login = await secondDevice.post('/api/v1/auth/login', { email: owner.email, password: PASSWORD });
+    const login = await loginWithOtp(secondDevice, owner.email, PASSWORD);
     assert.equal(login.status, 200);
     const sessions = await owner.client.get('/api/v1/sessions');
     assert.equal(sessions.status, 200);
