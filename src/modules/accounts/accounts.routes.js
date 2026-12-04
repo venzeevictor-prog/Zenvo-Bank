@@ -81,7 +81,7 @@ customerRouter.get('/accounts/:id/transactions', validate(page, 'query'), async 
        FROM ledger_postings p
        JOIN journal_entries j ON j.id = p.journal_entry_id
        JOIN financial_transactions t ON t.id = j.financial_transaction_id
-      WHERE p.ledger_account_id = $1 ORDER BY p.id DESC LIMIT $2 OFFSET $3`, [a.ledger_account_id, limit, offset]);
+      WHERE p.ledger_account_id = $1 ORDER BY COALESCE(t.effective_at, t.created_at) DESC, t.created_at DESC LIMIT $2 OFFSET $3`, [a.ledger_account_id, limit, offset]);
   res.json({ transactions: rows.map(r => ({ ...r, amount: formatDb(r.amount, dec) })), limit, offset });
 });
 
