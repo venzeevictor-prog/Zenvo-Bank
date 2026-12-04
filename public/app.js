@@ -66,6 +66,14 @@ $('#login').addEventListener('submit',async e=>{e.preventDefault();let f=e.curre
 $('#forgot-link').addEventListener('click',()=>authScreen('forgot'));
 const staffMfaForm=document.createElement('form');staffMfaForm.id='staff-mfa';staffMfaForm.className='form hidden';staffMfaForm.innerHTML=`<p class="muted">Enter the six-digit code sent to your staff email. This first verification activates mandatory MFA.</p><label>Security code<input name="otp" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required placeholder="000000"></label><button class="primary wide" type="submit">Verify and open staff portal</button><button id="resend-staff-mfa" class="text-btn wide" type="button">Resend code</button>`
 $('#login-otp').after(staffMfaForm);
+function bindOtpDigits(form){
+  const input=form.querySelector('[name="otp"]');
+  if(!input)return;
+  input.addEventListener('input',()=>{input.value=input.value.replace(/\\D/g,'').slice(0,6)});
+  input.addEventListener('paste',()=>{setTimeout(()=>{input.value=input.value.replace(/\\D/g,'').slice(0,6)},0)});
+}
+bindOtpDigits($('#login-otp'));
+bindOtpDigits(staffMfaForm);
 staffMfaForm.addEventListener('submit',async e=>{e.preventDefault();let b=$('button[type=submit]',staffMfaForm);busy(b,true,'Verifying…');try{let r=await api('/admin/auth/login/mfa/verify',{method:'POST',body:JSON.stringify({challengeId:S.staffMfaChallenge,otp:new FormData(staffMfaForm).get('otp')})});S.staffMfaChallenge=null;S.staff=r.staff;shell(true);await view('staff-overview')}catch(err){toast(err.message,'error')}finally{busy(b,false)}});
 staffMfaForm.addEventListener('click',async e=>{if(e.target.id!=='resend-staff-mfa')return;busy(e.target,true,'Sending…');try{let r=await api('/admin/auth/login/mfa/resend',{method:'POST',body:JSON.stringify({challengeId:S.staffMfaChallenge})});if(r.devOtp){$('[name=otp]',staffMfaForm).value=r.devOtp;toast('Development staff code: '+r.devOtp,'success')}else toast('A new code has been sent.','success')}catch(err){toast(err.message,'error')}finally{busy(e.target,false)}});
 $('#login-otp').addEventListener('submit',async e=>{e.preventDefault();let f=e.currentTarget,b=$('button[type=submit]',f);busy(b,true,'Verifying…');try{let r=await api('/auth/login/otp/verify',{method:'POST',body:JSON.stringify({challengeId:S.loginChallenge,otp:new FormData(f).get('otp')})});S.loginChallenge=null;f.reset();await finishCustomerLogin(r.user)}catch(err){toast(err.message,'error')}finally{busy(b,false)}});
