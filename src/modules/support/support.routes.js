@@ -16,7 +16,7 @@ const page = z.object({ limit:z.coerce.number().int().min(1).max(100).default(30
 const id = z.string().uuid();
 const safeMessage = (m, isStaff = false) => ({ id:m.id, conversation_id:m.conversation_id, sender_type:m.sender_type, sender_id:m.sender_id,
   body:m.body, message_type:m.message_type, attachment_name:m.attachment_name, attachment_mime:m.attachment_mime,
-  attachment_size:m.attachment_size, attachment_url:m.attachment_data ? '/api/v1/support/conversations/'+m.conversation_id+'/messages/'+m.id+'/attachment' : null,
+  attachment_size:m.attachment_size, attachment_url:m.attachment_data ? (isStaff ? '/api/v1/admin/support/conversations/' : '/api/v1/support/conversations/')+m.conversation_id+'/messages/'+m.id+'/attachment' : null,
   created_at:m.created_at, read_at:m.read_at });
 const messageSelect = `SELECT id,conversation_id,sender_type,sender_id,body,message_type,attachment_name,attachment_mime,attachment_size,attachment_data,created_at,read_at FROM support_messages`;
 
