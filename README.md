@@ -10,16 +10,18 @@ This repository contains a backend foundation and a connected web console. It is
 |---|---|
 | Database schema, migrations, configuration, health check, graceful shutdown | Implemented |
 | Customer registration, email verification flow, login, sessions, CSRF, lockout, transaction PIN | Implemented; production email delivery not connected |
-| Country → default currency, one initial account, test-money labelling | Implemented |
+| Country → default currency, initial account, additional enabled currency accounts, test-money labelling | Implemented |
 | Staff authentication + backend RBAC | Implemented; MFA is not implemented, so production staff login is blocked by design |
 | Double-entry ledger, immutable postings, holds, reversals, idempotency | Implemented |
 | Same-currency internal transfers with PIN step-up | Implemented |
 | Staff credit/debit adjustments with reasons and approval workflow | Implemented |
 | Admin customer search/detail, account restriction, ledger view, integrity report, audit logs | Implemented |
-| Customer web UI: sign-in, signup, verification, overview, accounts, internal transfers, activity, PIN settings | Initial UI implemented and connected to API |
+| Customer web UI: sign-in, signup, verification, overview, multi-currency accounts, saved beneficiaries, internal transfers, activity, PIN and session/security settings | Initial UI implemented and connected to API |
 | Staff web UI: customer lookup, adjustment requests/approvals, ledger integrity | Initial UI implemented and connected to API |
-| International transfers, FX quotes, beneficiaries, provider adapters, provider webhooks | Not implemented |
-| KYC workflow/provider, phone verification, password reset, session management UI | Not implemented |
+| Internal beneficiary management | Implemented |
+| International transfers, FX quotes, provider adapters, provider webhooks | Not implemented |
+| Password reset/change, session listing and remote revocation | Implemented; production email delivery still needs a provider |
+| KYC workflow/provider and phone verification | Not implemented |
 | Live support chat, real-time notifications, email/SMS delivery | Not implemented |
 | Provider/bank reconciliation, transfer limits, velocity controls, sanctions screening | Not implemented |
 | Production deployment and live payment-provider verification | Not tested/deployed |
@@ -51,9 +53,9 @@ GitHub Actions CI runs JavaScript syntax checks and the PostgreSQL-backed test s
 
 Base path: `/api/v1`. JSON requests use cookie sessions. Authenticated writes require the `X-CSRF-Token` header and an appropriate CSRF cookie. Transfer/adjustment creation also requires an `Idempotency-Key`.
 
-Public: `GET /countries`, `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/login`.
+Public: `GET /countries`, `GET /available-currencies`, `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/login`, `POST /auth/password/forgot`, `POST /auth/password/reset`.
 
-Customer: `POST /auth/logout`, `GET /me`, `POST /me/pin`, `GET /accounts`, `GET /accounts/:id`, `GET /accounts/:id/transactions`, `GET /transactions/:reference`, `GET /transactions/:reference/receipt`, `GET /notifications`, `POST /transfers/internal/lookup`, `POST /transfers/internal`.
+Customer: `POST /auth/logout`, `GET /me`, `POST /me/pin`, `POST /me/password`, `POST /me/display-currency`, `GET|POST /accounts`, `GET /accounts/:id`, `GET /accounts/:id/transactions`, `GET|POST /beneficiaries`, `DELETE /beneficiaries/:id`, `GET /sessions`, `DELETE /sessions/:id`, `POST /sessions/revoke-others`, `GET /transactions/:reference`, `GET /transactions/:reference/receipt`, `GET /notifications`, `POST /transfers/internal/lookup`, `POST /transfers/internal`.
 
 Staff: `POST /admin/auth/login`, `GET /admin/auth/me`, `GET /admin/customers`, `GET /admin/customers/:id`, `POST /admin/accounts/:id/status`, `GET /admin/ledger`, `GET /admin/reconciliation/ledger-integrity`, `GET|POST /admin/adjustments`, `POST /admin/adjustments/:id/approve|reject`, `GET /admin/audit-logs`.
 
@@ -72,6 +74,7 @@ Staff: `POST /admin/auth/login`, `GET /admin/auth/me`, `GET /admin/customers`, `
 
 1. Configure PostgreSQL TLS and secrets before production.
 2. Do not enable live money movement until regulated payment/FX partners, sanctions and fraud checks, transfer limits, reconciliation, incident handling, and compliance obligations are implemented and independently reviewed.
-3. The enabled country list is starter data, not a legal decision about where the service may operate.
+3. The enabled country and currency lists are starter data, not a legal decision about where the service may operate. Currency-account opening creates a separate empty ledger account; it does not exchange or fund money.
 4. Production staff access requires MFA, which has not been implemented.
-5. Railway/Aiven configuration has not been deployed or verified in a live environment.
+5. Password reset currently exposes a one-time token only in non-production environments for development/testing; production email delivery must be connected and verified.
+6. Railway/Aiven configuration has not been deployed or verified in a live environment.
