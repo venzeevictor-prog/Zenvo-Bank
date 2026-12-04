@@ -30,7 +30,7 @@ export async function requestPasswordReset(email, ip) {
     return { email: rows[0].email, token };
   });
   if (result) await sendMail({ to: result.email, template: 'password-reset' });
-  return { requested: true, ...(result && config.exposeDevTokens ? { devResetToken: result.token } : {}) };
+  return { requested: true, message: 'If the email matches an active account, reset instructions will be sent.', ...(result && config.exposeDevTokens ? { devResetToken: result.token } : {}) };
 }
 
 export async function resetPassword(token, password, ip) {
