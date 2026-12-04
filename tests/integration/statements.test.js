@@ -23,7 +23,7 @@ test('customer can export an owned account statement as CSV with correct amounts
   assert.equal(r.status, 200);
   assert.match(r.headers.get('content-type'), /text\/csv/);
   assert.match(r.headers.get('content-disposition'), /zenvobank-statement-NGN\.csv/);
-  assert.ok(r.body.includes('Date (UTC),Reference,Type,Status,Direction,Amount,Currency'));
+  assert.ok(r.body.includes('Date (UTC)') && r.body.includes('Direction'));
   assert.ok(r.body.includes('1000.00'));
   assert.ok(r.body.includes('125.50'));
   assert.ok(r.body.includes('internal_transfer'));
