@@ -70,7 +70,7 @@ Staff: `GET /admin/deposit-notices`, `POST /admin/deposit-notices/:id/verify|rej
 - Account rows are locked before spending paths re-check available funds.
 - Idempotency keys prevent duplicate transfer and adjustment submissions.
 - Non-production accounts are marked as test accounts; receipts should be treated as simulated funds.
-- Staff adjustments use typed counter-accounts and configurable approval thresholds. With no configured limit row, an adjustment requires one independent approver; the initiating staff member cannot approve their own adjustment.
+- Staff adjustments use typed counter-accounts and configurable approval thresholds. With no configured limit row, an adjustment requires two distinct independent approvers; the initiating staff member cannot approve their own adjustment.
 - Customer deposits are submitted with a cash receipt or incoming bank-transfer reference. Staff must independently verify funds against cash records or the bank statement. Verification creates a normal `DEPOSIT_CONFIRMED` accounting adjustment; the ledger is credited only after its separate approval workflow posts it.
 - Webhook receipt never credits customer balances. Incoming provider notifications are not a substitute for bank-statement/cash verification.
 - Outgoing local/international bank rails, provider adapters, FX execution and external bank reconciliation are not connected yet. The existing internal ledger report is **not** external bank reconciliation.
