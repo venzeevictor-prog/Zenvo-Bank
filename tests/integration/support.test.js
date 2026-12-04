@@ -85,6 +85,14 @@ test('support attachments and voice notes are stored and only conversation parti
   assert.equal((await support.client.get(staffImage.attachment_url)).status, 200);
   assert.equal((await stranger.client.get(image.body.message.attachment_url)).status, 404);
 
+  const staffUpload = await rawUpload(support.client, `/api/v1/admin/support/conversations/${id}/attachments`, 'image/png', 'agent-evidence.png', imageBytes);
+  assert.equal(staffUpload.status, 201);
+  assert.match(staffUpload.body.message.attachment_url, /^\/api\/v1\/admin\/support\//);
+  const customerView = await customer.client.get(`/api/v1/support/conversations/${id}/messages`);
+  const staffAttachmentForCustomer = customerView.body.messages.find(m => m.id === staffUpload.body.message.id);
+  assert.match(staffAttachmentForCustomer.attachment_url, /^\/api\/v1\/support\//);
+  assert.equal((await customer.client.get(staffAttachmentForCustomer.attachment_url)).status, 200);
+
   const bad = await rawUpload(customer.client, `/api/v1/support/conversations/${id}/attachments`, 'text/html', 'unsafe.html', Buffer.from('<script>alert(1)</script>'));
   assert.equal(bad.status, 422);
 });
