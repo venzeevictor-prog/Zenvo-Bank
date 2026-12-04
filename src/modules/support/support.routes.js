@@ -16,7 +16,7 @@ const page = z.object({ limit:z.coerce.number().int().min(1).max(100).default(30
 const id = z.string().uuid();
 const safeMessage = (m, isStaff = false) => ({ id:m.id, conversation_id:m.conversation_id, sender_type:m.sender_type, sender_id:m.sender_id,
   body:m.body, message_type:m.message_type, attachment_name:m.attachment_name, attachment_mime:m.attachment_mime,
-  attachment_size:m.attachment_size, attachment_url:m.attachment_data ? (isStaff ? '/api/v1/admin/support/conversations/' : '/api/v1/support/conversations/')+m.conversation_id+'/messages/'+m.id+'/attachment' : null,
+  attachment_size:m.attachment_size, attachment_url:(m.attachment_data || m.has_attachment) ? (isStaff ? '/api/v1/admin/support/conversations/' : '/api/v1/support/conversations/')+m.conversation_id+'/messages/'+m.id+'/attachment' : null,
   created_at:m.created_at, read_at:m.read_at });
 const messageSelect = `SELECT id,conversation_id,sender_type,sender_id,body,message_type,attachment_name,attachment_mime,attachment_size,attachment_data,created_at,read_at FROM support_messages`;
 
@@ -36,7 +36,7 @@ async function insertMessage(client,{conversationId,senderType,senderId,body='',
   const row=(await client.query(
     `INSERT INTO support_messages(conversation_id,sender_type,sender_id,body,message_type,attachment_name,attachment_mime,attachment_size,attachment_data)
      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
-     RETURNING id,conversation_id,sender_type,sender_id,body,message_type,attachment_name,attachment_mime,attachment_size,created_at,read_at`,
+     RETURNING id,conversation_id,sender_type,sender_id,body,message_type,attachment_name,attachment_mime,attachment_size,(attachment_data IS NOT NULL) AS has_attachment,created_at,read_at`,
     [conversationId,senderType,senderId,body,type,name,mime,data?.length??null,data])).rows[0];
   await client.query('UPDATE support_conversations SET updated_at=now(),last_message_at=now(),status=CASE WHEN $2=\'customer\' AND status IN (\'resolved\',\'closed\') THEN \'open\' WHEN $2=\'customer\' THEN \'open\' ELSE status END WHERE id=$1',[conversationId,senderType]);
   return row;
@@ -73,7 +73,11 @@ customerSupportRouter.post('/support/conversations/:id/messages',validate(z.obje
   if(!id.safeParse(req.params.id).success) throw notFound('Support conversation not found');
   const c=await ownedConversation(req.params.id,req.user.id);
   if(c.status==='closed') throw unprocessable('conversation_closed','This conversation is closed. Reopen it before sending a message.');
-  const m=await withTx(client=>insertMessage(client,{conversationId:c.id,senderType:'customer',senderId:req.user.id,body:req.validated.message}));
+  const m=await withTx(async client=>{
+    const out=await insertMessage(client,{conversationId:c.id,senderType:'customer',senderId:req.user.id,body:req.validated.message});
+    await audit(client,{actorType:'customer',actorId:req.user.id,action:'support.message_sent',entityType:'support_conversation',entityId:c.id,ip:req.ip});
+    return out;
+  });
   res.status(201).json({message:safeMessage(m, false)});
 });
 
@@ -133,7 +137,7 @@ async function attachment(req,res,next) {
     try {
       if(!Buffer.isBuffer(req.body)||!req.body.length) throw badRequest('empty_attachment','Choose a file or voice note first');
       const mime=String(req.get('content-type')||'').split(';')[0].toLowerCase();
-      const allowed=new Set(['image/jpeg','image/png','image/webp','application/pdf','text/plain','audio/webm','audio/ogg','audio/mp4','audio/mpeg','video/mp4']);
+      const allowed=new Set(['image/jpeg','image/png','image/webp','application/pdf','text/plain','audio/webm','audio/ogg','audio/mp4','audio/mpeg','video/mp4','video/webm']);
       if(!allowed.has(mime)) throw unprocessable('unsupported_media','This file type is not supported');
       const isVoice=mime.startsWith('audio/');
       const max=isVoice?5*1024*1024:8*1024*1024;
@@ -146,8 +150,13 @@ async function attachment(req,res,next) {
       const c=await ownedConversation(conversationId,req.user?.id,isStaff);
       if(c.status==='closed') throw unprocessable('conversation_closed','Reopen the conversation before sending attachments.');
       const senderType=isStaff?'staff':'customer',senderId=isStaff?req.staff.id:req.user.id;
-      const m=await withTx(client=>insertMessage(client,{conversationId,senderType,senderId,body:'',type,name,mime,data:req.body}));
-      if(isStaff) await query(`INSERT INTO notifications(user_id,type,title,body) VALUES($1,'support','Support sent an attachment',$2)`,[c.user_id,'A support agent sent an attachment in '+c.subject]);
+      const m=await withTx(async client=>{
+        const out=await insertMessage(client,{conversationId,senderType,senderId,body:'',type,name,mime,data:req.body});
+        await audit(client,{actorType:senderType,actorId:senderId,action:'support.attachment_sent',entityType:'support_conversation',entityId:conversationId,ip:req.ip,
+          details:{message_id:out.id,message_type:type,mime,size:req.body.length}});
+        if(isStaff) await client.query(`INSERT INTO notifications(user_id,type,title,body) VALUES($1,'support','Support sent an attachment',$2)`,[c.user_id,'A support agent sent an attachment in '+c.subject]);
+        return out;
+      });
       res.status(201).json({message:safeMessage(m,isStaff)});
     } catch(e){next(e)}
   });
