@@ -31,6 +31,14 @@ customerRouter.use(requireUser);
 const page = z.object({ limit: z.coerce.number().int().min(1).max(100).default(25), offset: z.coerce.number().int().min(0).default(0) });
 const maskName = (n) => n.split(/\s+/).map(p => p[0] + '*'.repeat(Math.max(2, p.length - 1))).join(' ');
 
+customerRouter.get('/session', async (req, res) => {
+  const { rows } = await query(
+    `SELECT u.id, u.email, u.status, u.country_code, u.preferred_language, u.display_currency, u.kyc_status,
+            u.email_verified_at IS NOT NULL AS email_verified, u.tx_pin_hash IS NOT NULL AS has_pin, u.must_change_password, p.full_name
+       FROM users u JOIN user_profiles p ON p.user_id = u.id WHERE u.id = $1`, [req.user.id]);
+  res.json(rows[0]);
+});
+
 customerRouter.get('/me', async (req, res) => {
   const { rows } = await query(
     `SELECT u.id, u.email, u.status, u.country_code, u.preferred_language, u.display_currency, u.kyc_status,
