@@ -69,8 +69,8 @@ $('#login-otp').after(staffMfaForm);
 function bindOtpDigits(form){
   const input=form.querySelector('[name="otp"]');
   if(!input)return;
-  input.addEventListener('input',()=>{input.value=input.value.replace(/\\D/g,'').slice(0,6)});
-  input.addEventListener('paste',()=>{setTimeout(()=>{input.value=input.value.replace(/\\D/g,'').slice(0,6)},0)});
+  input.addEventListener('input',()=>{input.value=input.value.replace(/\D/g,'').slice(0,6)});
+  input.addEventListener('paste',()=>{setTimeout(()=>{input.value=input.value.replace(/\D/g,'').slice(0,6)},0)});
 }
 bindOtpDigits($('#login-otp'));
 bindOtpDigits(staffMfaForm);
