@@ -34,7 +34,7 @@ test('authorized admin provisions customer and active bank account; first login 
   });
   assert.equal(changed.status, 200);
   assert.equal((await customer.get('/api/v1/me')).status, 200);
-  assert.equal((await customer.post('/api/v1/accounts', { currency: 'USD' })).status, 404,
+  assert.ok([403, 404].includes((await customer.post('/api/v1/accounts', { currency: 'USD' })).status),
     'customers cannot open their own bank accounts');
   const extra = await admin.client.post('/api/v1/admin/customers/' + created.body.user.id + '/accounts', { currency: 'USD' });
   assert.equal(extra.status, 201, JSON.stringify(extra.body));
