@@ -6,6 +6,7 @@ import { validate } from '../../middleware/validate.js';
 import { audit } from '../../services/audit.js';
 import { badRequest, conflict, notFound, unprocessable } from '../../utils/errors.js';
 import { createAdjustment } from '../accounting/adjustments.service.js';
+import { parseAmount, toUnits } from '../../utils/money.js';
 
 export const depositCustomerRouter = Router();
 export const depositStaffRouter = Router();
@@ -35,10 +36,11 @@ depositCustomerRouter.post('/deposit-notices', requireUser, validate(noticeSchem
     throw badRequest('idempotency_key_required', 'Idempotency-Key header (8-100 chars) is required');
   const result = await withTx(async client => {
     const acct = (await client.query(
-      'SELECT id, currency, status FROM customer_accounts WHERE id = $1 AND user_id = $2 FOR UPDATE',
+      'SELECT a.id, a.currency, a.status, c.decimals FROM customer_accounts a JOIN currencies c ON c.code = a.currency WHERE a.id = $1 AND a.user_id = $2 FOR UPDATE',
       [input.customerAccountId, req.user.id])).rows[0];
     if (!acct) throw notFound('Account not found');
     if (acct.status !== 'active') throw unprocessable('account_not_active', 'Only active accounts can receive deposits');
+    const amount = parseAmount(input.amount, acct.decimals);
     if (input.method === 'bank_transfer' && !input.sourceBank)
       throw badRequest('source_bank_required', 'Provide the sending bank for a bank transfer');
     const duplicate = (await client.query(
@@ -63,7 +65,7 @@ depositCustomerRouter.post('/deposit-notices', requireUser, validate(noticeSchem
          source_bank, source_reference, idempotency_key, deposit_date, customer_note, evidence_ref)
        VALUES ('DEP-' || upper(substr(replace(gen_random_uuid()::text, '-', ''),1,16)),
          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
-      [acct.id, req.user.id, input.amount, acct.currency, input.method, input.depositorName,
+      [acct.id, req.user.id, amount.text, acct.currency, input.method, input.depositorName,
        input.sourceBank ?? null, input.sourceReference, key, input.depositDate, input.note ?? null, input.evidenceRef ?? null]);
     await audit(client, { actorType: 'customer', actorId: req.user.id, action: 'deposit.notice_submitted',
       entityType: 'customer_deposit_notice', entityId: rows[0].id, ip: req.ip,
