@@ -45,7 +45,7 @@ depositCustomerRouter.post('/deposit-notices', requireUser, validate(noticeSchem
       'SELECT * FROM customer_deposit_notices WHERE user_id = $1 AND idempotency_key = $2',
       [req.user.id, key])).rows[0];
     if (duplicate) {
-      if (duplicate.customer_account_id !== acct.id || String(duplicate.amount) !== input.amount || duplicate.currency !== acct.currency)
+      if (duplicate.customer_account_id !== acct.id || String(duplicate.amount) !== input.amount || duplicate.currency !== acct.currency || duplicate.source_reference !== input.sourceReference || duplicate.deposit_method !== input.method)
         throw conflict('deposit_reference_reused', 'This deposit reference has already been used with different details');
       return { notice: duplicate, replayed: true };
     }
@@ -112,9 +112,11 @@ depositStaffRouter.post('/deposit-notices/:id/verify', requirePermission('adjust
           evidenceRef: claim.evidence_ref ?? undefined
         }
       });
+      const adjustmentStatus = (await query('SELECT status FROM account_adjustments WHERE id = $1', [result.adjustment.id])).rows[0]?.status;
+      const nextStatus = adjustmentStatus === 'posted' ? 'posted' : 'awaiting_approval';
       const { rows } = await query(
-        `UPDATE customer_deposit_notices SET status = 'awaiting_approval', adjustment_id = $2, updated_at = now()
-          WHERE id = $1 AND status = 'verifying' RETURNING *`, [claim.id, result.adjustment.id]);
+        `UPDATE customer_deposit_notices SET status = $3, adjustment_id = $2, updated_at = now()
+          WHERE id = $1 AND status = 'verifying' RETURNING *`, [claim.id, result.adjustment.id, nextStatus]);
       await query(
         `INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip, details)
          VALUES ('staff',$1,'deposit.notice_verified','customer_deposit_notice',$2,$3,$4::jsonb)`,
@@ -125,6 +127,30 @@ depositStaffRouter.post('/deposit-notices/:id/verify', requirePermission('adjust
         WHERE id = $1 AND status = 'verifying'`, [claim.id]).catch(() => {});
       throw error;
     }
+  });
+
+
+depositStaffRouter.post('/deposit-receiving-accounts', requirePermission('settings.manage'),
+  validate(z.object({
+    countryCode: z.string().length(2).transform(v => v.toUpperCase()),
+    currency: z.string().length(3).transform(v => v.toUpperCase()),
+    bankName: z.string().trim().min(2).max(120),
+    accountName: z.string().trim().min(2).max(120),
+    accountNumber: z.string().trim().min(4).max(40),
+    instructions: z.string().trim().max(500).optional()
+  })), async (req, res) => {
+    const input = req.validated;
+    const valid = await query('SELECT 1 FROM countries WHERE code = $1', [input.countryCode]);
+    const currency = await query('SELECT 1 FROM currencies WHERE code = $1 AND enabled = true', [input.currency]);
+    if (!valid.rowCount || !currency.rowCount) throw unprocessable('invalid_receiving_account', 'Country or currency is not enabled');
+    const { rows } = await query(
+      `INSERT INTO deposit_receiving_accounts(country_code,currency,bank_name,account_name,account_number,instructions)
+       VALUES($1,$2,$3,$4,$5,$6) RETURNING id,country_code,currency,bank_name,account_name,account_number,instructions,enabled`,
+      [input.countryCode,input.currency,input.bankName,input.accountName,input.accountNumber,input.instructions ?? null]);
+    await query(`INSERT INTO audit_logs(actor_type,actor_id,action,entity_type,entity_id,ip,details)
+      VALUES('staff',$1,'deposit.receiving_account_created','deposit_receiving_account',$2,$3,$4::jsonb)`,
+      [req.staff.id,rows[0].id,req.ip,JSON.stringify({countryCode:input.countryCode,currency:input.currency,bankName:input.bankName})]);
+    res.status(201).json({ receivingAccount: rows[0] });
   });
 
 depositStaffRouter.post('/deposit-notices/:id/reject', requirePermission('adjustments.create'),
