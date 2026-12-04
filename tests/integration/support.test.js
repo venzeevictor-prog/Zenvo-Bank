@@ -85,6 +85,14 @@ test('support attachments and voice notes are stored and only conversation parti
   assert.equal(video.body.message.attachment_mime, 'video/webm');
   assert.equal((await customer.client.get(video.body.message.attachment_url)).status, 200);
 
+  const staffVoice = await rawUpload(support.client, `/api/v1/admin/support/conversations/${id}/attachments`, 'audio/ogg', 'agent-reply.ogg', Buffer.from('fake-staff-voice'));
+  assert.equal(staffVoice.status, 201);
+  assert.equal(staffVoice.body.message.message_type, 'voice');
+  const customerThread = await customer.client.get(`/api/v1/support/conversations/${id}/messages`);
+  const receivedVoice = customerThread.body.messages.find(m => m.id === staffVoice.body.message.id);
+  assert.match(receivedVoice.attachment_url, /^\/api\/v1\/support\//);
+  assert.equal((await customer.client.get(receivedVoice.attachment_url)).status, 200);
+
   const staffMessages = await support.client.get(`/api/v1/admin/support/conversations/${id}/messages`);
   const staffImage = staffMessages.body.messages.find(m => m.id === image.body.message.id);
   assert.match(staffImage.attachment_url, /^\/api\/v1\/admin\/support\//);
