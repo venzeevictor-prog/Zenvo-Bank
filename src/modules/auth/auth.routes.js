@@ -15,6 +15,11 @@ const loginSchema = z.object({ email: z.email(), password: z.string().min(1).max
 
 export const customerAuthRouter = Router();
 customerAuthRouter.use(limiter);
+const registrationDisabled = (_req, res) => res.status(404).json({
+  error: { code: 'registration_disabled', message: 'Customer accounts are opened by ZenvoBank staff' }
+});
+customerAuthRouter.all('/register', registrationDisabled);
+customerAuthRouter.all('/verify-email', registrationDisabled);
 customerAuthRouter.post('/password/forgot', validate(z.object({ email: z.email().max(254) })), async (req, res) => {
   res.json(await passwordReset.requestPasswordReset(req.validated.email, req.ip));
 });
