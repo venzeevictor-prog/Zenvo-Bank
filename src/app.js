@@ -46,7 +46,9 @@ export function createApp() {
   app.use('/api/v1', customerRouter);
   app.use('/api/v1', statementsRouter);
 
-  app.use(express.static(fileURLToPath(new URL('../public/', import.meta.url)), { index: 'index.html', maxAge: config.isProd ? '1h' : 0 }));
+  const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
+  app.get('/login', (_req, res) => res.sendFile(fileURLToPath(new URL('../public/login.html', import.meta.url))));
+  app.use(express.static(publicDir, { index: 'index.html', maxAge: config.isProd ? '1h' : 0 }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
