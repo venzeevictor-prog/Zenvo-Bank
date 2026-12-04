@@ -8,6 +8,7 @@ test('customer cash/bank deposit notice is not credited until staff verification
   const customer = await registerCustomer(server.base);
   const accountant = await createStaff(server.base, ['accountant']);
   const approver = await createStaff(server.base, ['accounting_approver']);
+  const secondApprover = await createStaff(server.base, ['accounting_approver']);
   const accountId = customer.account.id;
   const before = await balanceOf(customer.client, accountId);
 
@@ -43,6 +44,13 @@ test('customer cash/bank deposit notice is not credited until staff verification
     { comment: 'Independent second-person approval after bank verification.' }
   );
   assert.equal(approved.status, 200);
+  assert.equal(approved.body.adjustment.status, 'pending_approval');
+  const finalApproval = await secondApprover.client.post(
+    '/api/v1/admin/adjustments/' + verified.body.adjustment.id + '/approve',
+    { comment: 'Second independent approval under the default dual-control policy.' }
+  );
+  assert.equal(finalApproval.status, 200);
+  assert.equal(finalApproval.body.adjustment.status, 'posted');
   const after = await balanceOf(customer.client, accountId);
   assert.notDeepEqual(after, before);
   const notices = await customer.client.get('/api/v1/deposit-notices');
