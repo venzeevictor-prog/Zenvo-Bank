@@ -110,7 +110,7 @@ staffSupportRouter.post('/support/conversations/:id/messages',validate(z.object(
     await audit(client,{actorType:'staff',actorId:req.staff.id,action:'support.message_sent',entityType:'support_conversation',entityId:c.id,ip:req.ip});
     return out;
   });
-  res.status(201).json({message:safeMessage(m)});
+  res.status(201).json({message:safeMessage(m,true)});
 });
 staffSupportRouter.patch('/support/conversations/:id',validate(z.object({status:z.enum(['open','pending','resolved','closed']).optional(),priority:z.enum(['low','normal','high','urgent']).optional(),assignedStaffId:z.union([z.string().uuid(),z.null()]).optional()})),async(req,res)=>{
   if(!id.safeParse(req.params.id).success) throw notFound('Support conversation not found');
@@ -148,7 +148,7 @@ async function attachment(req,res,next) {
       const senderType=isStaff?'staff':'customer',senderId=isStaff?req.staff.id:req.user.id;
       const m=await withTx(client=>insertMessage(client,{conversationId,senderType,senderId,body:'',type,name,mime,data:req.body}));
       if(isStaff) await query(`INSERT INTO notifications(user_id,type,title,body) VALUES($1,'support','Support sent an attachment',$2)`,[c.user_id,'A support agent sent an attachment in '+c.subject]);
-      res.status(201).json({message:safeMessage(m)});
+      res.status(201).json({message:safeMessage(m,isStaff)});
     } catch(e){next(e)}
   });
 }
