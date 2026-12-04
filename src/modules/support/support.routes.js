@@ -77,6 +77,13 @@ customerSupportRouter.post('/support/conversations/:id/messages',validate(z.obje
   res.status(201).json({message:safeMessage(m, true)});
 });
 
+staffSupportRouter.get('/support/staff',async(_req,res)=>{
+ const rows=(await query(`SELECT DISTINCT st.id,st.full_name,st.email FROM staff_users st
+   JOIN staff_role_assignments a ON a.staff_id=st.id JOIN roles r ON r.id=a.role_id
+   WHERE st.status='active' AND r.code IN ('support_agent','support_supervisor','super_admin')
+   ORDER BY st.full_name`)).rows;
+ res.json({staff:rows});
+});
 staffSupportRouter.get('/support/conversations',validate(page.extend({status:z.enum(['open','pending','resolved','closed']).optional(),q:z.string().trim().max(120).optional()}),'query'),async(req,res)=>{
   const {limit,offset,status,q}=req.validatedQuery;
   const rows=(await query(`SELECT c.*,u.email,p.full_name,s.full_name AS assigned_staff_name,
