@@ -79,6 +79,12 @@ test('support attachments and voice notes are stored and only conversation parti
   assert.equal(customerAttachment.status, 200);
   assert.equal(customerAttachment.headers.get('content-type'), 'image/png');
 
+  const videoBytes = Buffer.from('fake-webm-video');
+  const video = await rawUpload(customer.client, `/api/v1/support/conversations/${id}/attachments`, 'video/webm', 'screen-recording.webm', videoBytes);
+  assert.equal(video.status, 201);
+  assert.equal(video.body.message.attachment_mime, 'video/webm');
+  assert.equal((await customer.client.get(video.body.message.attachment_url)).status, 200);
+
   const staffMessages = await support.client.get(`/api/v1/admin/support/conversations/${id}/messages`);
   const staffImage = staffMessages.body.messages.find(m => m.id === image.body.message.id);
   assert.match(staffImage.attachment_url, /^\/api\/v1\/admin\/support\//);
