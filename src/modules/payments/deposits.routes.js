@@ -110,7 +110,6 @@ depositStaffRouter.post('/deposit-notices/:id/verify', requirePermission('adjust
           explanation: 'Verified customer deposit. ' + req.validated.verificationNote,
           internalReference: claim.reference, externalReference: claim.source_reference,
           evidenceRef: claim.evidence_ref ?? undefined,
-          depositNoticeId: claim.id,
           depositNoticeId: claim.id
         }
       });
