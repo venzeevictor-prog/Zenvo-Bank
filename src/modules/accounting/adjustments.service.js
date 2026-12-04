@@ -62,7 +62,20 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     if (acct.status !== 'active') throw unprocessable('account_not_active', 'Account is not active');
     if (config.isProd && acct.is_test) throw forbidden('Test accounts cannot be adjusted in production');
 
-    const amt = parseAmount(input.amount, acct.decimals);\n    let depositRequest = null;\n    if (reason.code === 'DEPOSIT_CONFIRMED') {\n      if (!input.depositRequestId) throw unprocessable('deposit_request_required', 'Verified customer deposit request is required');\n      depositRequest = (await client.query('SELECT * FROM customer_deposit_requests WHERE id = $1 AND status = \'verifying\' AND verification_staff_id = $2 FOR UPDATE', [input.depositRequestId, staff.id])).rows[0];\n      if (!depositRequest) throw unprocessable('deposit_not_verified', 'Deposit must be in the staff verification workflow first');\n      if (depositRequest.customer_account_id !== acct.id || depositRequest.currency !== acct.currency || toUnits(depositRequest.amount) !== amt.units || depositRequest.external_reference !== input.externalReference)\n        throw unprocessable('deposit_details_mismatch', 'Deposit request, account, amount, currency and external reference must match');\n    } else if (input.depositRequestId) {\n      throw unprocessable('unexpected_deposit_request', 'Deposit request ID is only valid for a verified deposit');\n    }
+    const amt = parseAmount(input.amount, acct.decimals);
+    let depositNotice = null;
+    if (reason.code === 'DEPOSIT_CONFIRMED') {
+      if (!input.depositNoticeId) throw unprocessable('deposit_notice_required', 'A customer-submitted deposit notice is required');
+      depositNotice = (await client.query(
+        "SELECT * FROM customer_deposit_notices WHERE id = $1 AND status = 'verifying' AND verified_by = $2 FOR UPDATE",
+        [input.depositNoticeId, staff.id])).rows[0];
+      if (!depositNotice) throw unprocessable('deposit_not_verified', 'Deposit notice must be in the staff verification workflow');
+      if (depositNotice.customer_account_id !== acct.id || depositNotice.currency !== acct.currency ||
+          toUnits(depositNotice.amount) !== amt.units || depositNotice.source_reference !== input.externalReference)
+        throw unprocessable('deposit_details_mismatch', 'Deposit notice, account, amount, currency and source reference must match');
+    } else if (input.depositNoticeId) {
+      throw unprocessable('unexpected_deposit_notice', 'Deposit notice ID is only valid for a verified deposit');
+    }\n    let depositRequest = null;\n    if (reason.code === 'DEPOSIT_CONFIRMED') {\n      if (!input.depositRequestId) throw unprocessable('deposit_request_required', 'Verified customer deposit request is required');\n      depositRequest = (await client.query('SELECT * FROM customer_deposit_requests WHERE id = $1 AND status = \'verifying\' AND verification_staff_id = $2 FOR UPDATE', [input.depositRequestId, staff.id])).rows[0];\n      if (!depositRequest) throw unprocessable('deposit_not_verified', 'Deposit must be in the staff verification workflow first');\n      if (depositRequest.customer_account_id !== acct.id || depositRequest.currency !== acct.currency || toUnits(depositRequest.amount) !== amt.units || depositRequest.external_reference !== input.externalReference)\n        throw unprocessable('deposit_details_mismatch', 'Deposit request, account, amount, currency and external reference must match');\n    } else if (input.depositRequestId) {\n      throw unprocessable('unexpected_deposit_request', 'Deposit request ID is only valid for a verified deposit');\n    }
     if (input.direction === 'debit') {
       const bal = await getBalances(client, acct.id);
       if (amt.units > bal._units.available) throw unprocessable('insufficient_funds', 'Insufficient available funds for debit adjustment');
@@ -72,7 +85,8 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     const dual = lim ? toUnits(lim.dual_approval_limit) : 0n;
     let required;
     if (auto > 0n && amt.units <= auto && staff.permissions.has('adjustments.post_small')) required = 0;
-    else required = amt.units > dual ? 2 : 1;\n    if (reason.code === 'DEPOSIT_CONFIRMED') required = Math.max(1, required); // deposits always require a second staff member
+    else required = amt.units > dual ? 2 : 1;
+    if (reason.code === 'DEPOSIT_CONFIRMED') required = Math.max(1, required); // deposits always require a separate approver\n    if (reason.code === 'DEPOSIT_CONFIRMED') required = Math.max(1, required); // deposits always require a second staff member
 
     const { rows } = await client.query(
       `INSERT INTO account_adjustments
