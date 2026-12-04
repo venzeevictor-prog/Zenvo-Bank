@@ -99,9 +99,9 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     const lim = (await client.query('SELECT auto_post_limit, dual_approval_limit FROM adjustment_limits WHERE currency = $1', [acct.currency])).rows[0];
     const auto = lim ? toUnits(lim.auto_post_limit) : 0n;
     const dual = lim ? toUnits(lim.dual_approval_limit) : 0n;
-    // No configured limit means the normal one-person approval workflow.
-    // Previously dual defaulted to zero, which made every positive adjustment require
-    // two approvals and left ordinary admin credits pending after the only approver acted.
+    // No configured limit means the conservative dual-approval workflow.
+    // The initiator cannot approve their own adjustment; two distinct staff approvers
+    // must review and approve before the ledger posting is committed.
     let required;
     if (lim && auto > 0n && amt.units <= auto && staff.permissions.has('adjustments.post_small')) required = 0;
     else if (!lim) required = 2;
