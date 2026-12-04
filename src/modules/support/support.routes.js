@@ -73,7 +73,11 @@ customerSupportRouter.post('/support/conversations/:id/messages',validate(z.obje
   if(!id.safeParse(req.params.id).success) throw notFound('Support conversation not found');
   const c=await ownedConversation(req.params.id,req.user.id);
   if(c.status==='closed') throw unprocessable('conversation_closed','This conversation is closed. Reopen it before sending a message.');
-  const m=await withTx(client=>insertMessage(client,{conversationId:c.id,senderType:'customer',senderId:req.user.id,body:req.validated.message}));
+  const m=await withTx(async client=>{
+    const out=await insertMessage(client,{conversationId:c.id,senderType:'customer',senderId:req.user.id,body:req.validated.message});
+    await audit(client,{actorType:'customer',actorId:req.user.id,action:'support.message_sent',entityType:'support_conversation',entityId:c.id,ip:req.ip});
+    return out;
+  });
   res.status(201).json({message:safeMessage(m, false)});
 });
 
@@ -146,8 +150,13 @@ async function attachment(req,res,next) {
       const c=await ownedConversation(conversationId,req.user?.id,isStaff);
       if(c.status==='closed') throw unprocessable('conversation_closed','Reopen the conversation before sending attachments.');
       const senderType=isStaff?'staff':'customer',senderId=isStaff?req.staff.id:req.user.id;
-      const m=await withTx(client=>insertMessage(client,{conversationId,senderType,senderId,body:'',type,name,mime,data:req.body}));
-      if(isStaff) await query(`INSERT INTO notifications(user_id,type,title,body) VALUES($1,'support','Support sent an attachment',$2)`,[c.user_id,'A support agent sent an attachment in '+c.subject]);
+      const m=await withTx(async client=>{
+        const out=await insertMessage(client,{conversationId,senderType,senderId,body:'',type,name,mime,data:req.body});
+        await audit(client,{actorType:senderType,actorId:senderId,action:'support.attachment_sent',entityType:'support_conversation',entityId:conversationId,ip:req.ip,
+          details:{message_id:out.id,message_type:type,mime,size:req.body.length}});
+        if(isStaff) await client.query(`INSERT INTO notifications(user_id,type,title,body) VALUES($1,'support','Support sent an attachment',$2)`,[c.user_id,'A support agent sent an attachment in '+c.subject]);
+        return out;
+      });
       res.status(201).json({message:safeMessage(m,isStaff)});
     } catch(e){next(e)}
   });
