@@ -33,12 +33,15 @@ export async function requireUser(req, _res, next) {
   const token = req.cookies?.[CUSTOMER_COOKIE];
   if (!token) throw unauthorized();
   const { rows } = await query(
-    `SELECT s.id AS session_id, u.id, u.email, u.status, u.country_code, u.display_currency, u.kyc_status, u.tx_pin_hash IS NOT NULL AS has_pin
+    `SELECT s.id AS session_id, u.id, u.email, u.status, u.country_code, u.display_currency, u.kyc_status, u.must_change_password, u.tx_pin_hash IS NOT NULL AS has_pin
        FROM user_sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = $1 AND s.kind = 'customer' AND s.revoked_at IS NULL AND s.expires_at > now() AND u.deleted_at IS NULL`,
     [hashToken(token)]);
   if (!rows[0] || rows[0].status === 'closed') throw unauthorized();
   checkCsrf(req, 'customer');
+  if (rows[0].must_change_password && !['/me/password', '/logout'].includes(req.path)) {
+    throw forbidden('You must change your temporary password before using your account');
+  }
   req.user = rows[0];
   next();
 }
@@ -49,6 +52,7 @@ export async function requireStaff(req, _res, next) {
   const { rows } = await query(
     `SELECT s.id AS session_id, st.id, st.email, st.full_name,
             COALESCE(array_agg(DISTINCT rp.permission_code) FILTER (WHERE rp.permission_code IS NOT NULL), '{}') AS permissions,
+            COALESCE(array_agg(DISTINCT r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS role_codes,
             COALESCE(array_agg(DISTINCT r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS role_codes
        FROM user_sessions s
        JOIN staff_users st ON st.id = s.staff_id AND st.status = 'active'
