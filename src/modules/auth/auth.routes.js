@@ -11,7 +11,6 @@ const limiter = rateLimit({ windowMs: 15 * 60_000, limit: 30, standardHeaders: t
   skip: () => !config.rateLimitEnabled, message: { error: { code: 'rate_limited', message: 'Too many requests' } } });
 
 const password = z.string().min(12).max(128);
-const password = z.string().min(12).max(128);
 const loginSchema = z.object({ email: z.email(), password: z.string().min(1).max(128) });
 
 export const customerAuthRouter = Router();
