@@ -22,7 +22,11 @@ export async function createLoginChallenge(user, ip, userAgent) {
       [user.id, hashToken(challengeId), hashToken(otp), ip || null, (userAgent || '').slice(0, 300)]);
     await audit(client, { actorType: 'customer', actorId: user.id, action: 'customer.login_otp_requested', entityType: 'user', entityId: user.id, ip });
   });
-  await sendMail({ to: user.email, template: 'login-otp', data: { code: otp } });
+  const delivery = await sendMail({ to: user.email, template: 'login-otp', data: { code: otp } });
+  if (!delivery.sent && config.isProd) {
+    await query("UPDATE customer_login_otp_challenges SET used_at = now() WHERE challenge_hash = $1 AND used_at IS NULL", [hashToken(challengeId)]);
+    throw new AppError(503, 'otp_delivery_failed', 'We could not send your verification code. Check the email delivery configuration and try again.');
+  }
   return { otpRequired: true, challengeId, ...(config.exposeDevTokens ? { devOtp: otp } : {}) };
 }
 
@@ -47,7 +51,11 @@ export async function resendLoginOtp(challengeId) {
   });
   if (result.invalid) throw unauthorized('Login verification request is invalid or expired');
   if (result.cooldown) throw new AppError(429, 'otp_resend_cooldown', `Wait ${result.cooldown} seconds before requesting another code`);
-  await sendMail({ to: result.email, template: 'login-otp', data: { code: otp } });
+  const delivery = await sendMail({ to: result.email, template: 'login-otp', data: { code: otp } });
+  if (!delivery.sent && config.isProd) {
+    await query("UPDATE customer_login_otp_challenges SET used_at = now() WHERE challenge_hash = $1 AND used_at IS NULL", [hashToken(challengeId)]);
+    throw new AppError(503, 'otp_delivery_failed', 'We could not deliver the new verification code. Sign in again and retry.');
+  }
   return { sent: true, ...(config.exposeDevTokens ? { devOtp: otp } : {}) };
 }
 
