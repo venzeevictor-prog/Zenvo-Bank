@@ -34,8 +34,8 @@ adminRouter.post('/customers', requirePermission('customers.create'), validate(c
     let user;
     try {
       user = (await client.query(
-        `INSERT INTO users (email, password_hash, status, country_code, display_currency, phone, phone_verified_at, email_verified_at, must_change_password)
-         VALUES ($1,$2,'active',$3,$4,$5,CASE WHEN $5 IS NULL THEN NULL ELSE now() END,now(),true)
+        `INSERT INTO users (email, password_hash, status, country_code, display_currency, phone, must_change_password)
+         VALUES ($1,$2,'active',$3,$4,$5,true)
          RETURNING id, email, status, country_code, display_currency`,
         [input.email.toLowerCase(), await hashSecret(input.initialPassword), country.code, country.default_currency, input.phone ?? null])).rows[0];
     } catch (error) {
@@ -103,7 +103,7 @@ adminRouter.post('/staff', async (req, res) => {
       entityType: 'staff_user', entityId: staff.id, ip: req.ip, details: { role: input.role } });
     return staff;
   });
-  res.status(201).json({ staff: created, role: input.role, mustChangePassword: true });
+  res.status(201).json({ staff: created, role: input.role });
 });
 
 // ----- Customers -----
