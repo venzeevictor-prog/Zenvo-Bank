@@ -7,7 +7,6 @@ import { AppError, unauthorized } from '../../utils/errors.js';
 import { hashToken, newToken } from '../../middleware/auth.js';
 import { createSession } from './auth.service.js';
 
-const OTP_TTL_MINUTES = 10;
 const RESEND_SECONDS = 60;
 const MAX_ATTEMPTS = 5;
 const code = () => String(crypto.randomInt(100000, 1000000));
