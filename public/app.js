@@ -12,7 +12,7 @@ function authScreen(view='login'){S.auth=view;$('#auth').classList.remove('hidde
 async function countries(){try{let r=await api('/countries');S.countries=r.countries||[];$('#countries').innerHTML='<option value="">Select your country</option>'+S.countries.map(c=>'<option value="'+esc(c.code)+'">'+esc(c.name)+' · '+esc(c.default_currency)+'</option>').join('');if(S.countries.some(c=>c.code==='NG'))$('#countries').value='NG'}catch{$('#countries').innerHTML='<option value="">Countries unavailable</option>'}}
 function shell(staff=false){$('#auth').classList.add('hidden');$('#shell').classList.remove('hidden');$('#nav').classList.toggle('hidden',staff);$('#staff-nav').classList.toggle('hidden',!staff);$('.environment').innerHTML='<i></i> '+(staff?'STAFF PORTAL':'TEST ACCOUNT');$('#year').textContent=new Date().getFullYear();$('#sidebar').classList.remove('open')}
 async function finishCustomerLogin(user){
-  if(user?.mustChangePassword){
+  if(user?.mustChangePassword||user?.must_change_password){
     S.user=user;shell();
     $('#view').innerHTML='<section class="panel form-panel"><h1>Set your permanent password</h1><p class="panel-subtitle mb">Your account was created by ZenvoBank staff. Change the temporary password before continuing.</p><form id="first-password-form" class="form"><label>Temporary password<input name="currentPassword" type="password" required autocomplete="current-password"></label><label>New password<input name="newPassword" type="password" minlength="12" maxlength="128" required autocomplete="new-password"></label><button class="primary" type="submit">Update password</button></form></section>';
     $('#first-password-form').addEventListener('submit',async e=>{
@@ -78,4 +78,34 @@ $('#view').addEventListener('click',async e=>{let b=e.target.closest('button');i
 $('#view').addEventListener('submit',async e=>{e.preventDefault();let f=e.target,b=$('button[type=submit]',f);try{if(f.id==='create-customer-form'){busy(b,true,'Creating customer…');const data=Object.fromEntries(new FormData(f));if(!data.phone)delete data.phone;const r=await api('/admin/customers',{method:'POST',body:JSON.stringify(data)});toast('Customer created · account '+r.account.public_identifier+' · '+r.account.currency,'success');f.reset()}if(f.id==='create-staff-form'){busy(b,true,'Creating administrator…');const data=Object.fromEntries(new FormData(f));const r=await api('/admin/staff',{method:'POST',body:JSON.stringify(data)});toast('Staff administrator created with role '+r.role,'success');f.reset()}if(f.id==='open-account-form'){busy(b,true,'Opening…');let r=await api('/accounts',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(f)))});toast('Currency account opened: '+r.account.currency,'success');await view('accounts')}if(f.id==='beneficiary-form'){busy(b,true,'Saving…');await api('/beneficiaries',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(f)))});toast('Beneficiary saved.','success');await view('accounts')}if(f.id==='transfer'){let data=Object.fromEntries(new FormData(f));if(!confirm('Send '+data.amount+' to '+data.recipientIdentifier+'?'))return;busy(b,true,'Sending…');await api('/transfers/internal',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify(data)});toast('Transfer completed.','success');await view('overview')}if(f.id==='pin-form'){busy(b,true,'Saving…');await api('/me/pin',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(f)))});toast('Transaction PIN saved.','success');f.reset();S.user.has_pin=true}if(f.id==='display-currency-form'){busy(b,true,'Saving…');let data=Object.fromEntries(new FormData(f));await api('/me/display-currency',{method:'POST',body:JSON.stringify(data)});toast('Dashboard currency updated.','success');await view('settings')}if(f.id==='change-password-form'){busy(b,true,'Updating…');await api('/me/password',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(f)))});toast('Password updated. Other devices have been signed out.','success');f.reset();await loadSessions()}if(f.id==='customer-search'){busy(b,true,'Searching…');let q=new FormData(f).get('q').trim(),r=await api('/admin/customers?q='+encodeURIComponent(q)+'&limit=30&offset=0'),root=$('#customer-results');if(!r.customers?.length){root.innerHTML=empty();return}root.innerHTML='<div class="table-wrap"><table class="table"><thead><tr><th>Customer</th><th>Country</th><th>KYC</th><th>Status</th><th>Action</th></tr></thead><tbody>'+r.customers.map(c=>'<tr><td><div class="primary-cell">'+esc(c.full_name)+'</div><div class="sub-cell">'+esc(c.email)+'</div></td><td>'+esc(c.country_code)+'</td><td>'+esc(c.kyc_status)+'</td><td>'+esc(c.status)+'</td><td><button class="small-btn" data-customer="'+esc(c.id)+'">View</button></td></tr>').join('')+'</tbody></table></div>'}if(f.id==='adjustment-form'){busy(b,true,'Submitting…');let data=Object.fromEntries(new FormData(f));Object.keys(data).forEach(k=>{if(data[k]==='')delete data[k]});let r=await api('/admin/adjustments',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify(data)});toast('Adjustment request submitted: '+(r.reference||r.id||'created'),'success');f.reset();await loadAdjustments()}}catch(err){toast(err.message,'error')}finally{busy(b,false)}});
 $('#view').addEventListener('click',async e=>{let b=e.target.closest('[data-customer]');if(!b)return;try{let c=await api('/admin/customers/'+encodeURIComponent(b.dataset.customer)),root=$('#customer-results');root.innerHTML='<button class="text-btn" id="back-search">← Back to results</button><div class="profile-summary"><div class="profile-large">'+esc(initials(c.full_name))+'</div><div><h3>'+esc(c.full_name)+'</h3><p>'+esc(c.email)+'</p></div></div><div class="metric"><span>Customer ID</span><strong>'+esc(c.id)+'</strong></div><div class="metric"><span>Country / currency</span><strong>'+esc(c.country_code)+' / '+esc(c.display_currency)+'</strong></div><div class="metric"><span>KYC status</span><strong>'+esc(c.kyc_status)+'</strong></div><h3 class="mt">Accounts</h3>'+((c.accounts||[]).map(a=>'<div class="metric"><span>'+esc(a.currency)+' · '+esc(a.public_identifier)+'</span><strong>'+esc(money(a.balances?.balance,a.currency))+'</strong></div>').join('')||empty());$('#back-search').onclick=()=>view('staff-customers')}catch(err){toast(err.message,'error')}});
 $('#logout').addEventListener('click',async()=>{try{await api(S.mode==='staff'?'/admin/auth/logout':'/auth/logout',{method:'POST',body:JSON.stringify({})})}catch{}S.user=null;S.staff=null;S.staffMfaChallenge=null;S.accounts=[];S.tx=[];authScreen('login')});
-$('#menu').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));$('#profile').addEventListener('click',()=>view(S.mode==='staff'?'staff-overview':'settings'));$('#year').textContent=new Date().getFullYear();const resetToken=new URLSearchParams(location.search).get('resetToken');if(resetToken){$('#reset-password [name=token]').value=resetToken;authScreen('reset')}else authScreen('login');
+$('#menu').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));$('#profile').addEventListener('click',()=>view(S.mode==='staff'?'staff-overview':'settings'));$('#year').textContent=new Date().getFullYear();async function restoreSession(){
+  const resetToken=new URLSearchParams(location.search).get('resetToken');
+  if(resetToken){$('#reset-password [name=token]').value=resetToken;authScreen('reset');return}
+  try{
+    S.mode='customer';
+    const user=await api('/me');
+    S.user=user;
+    if(user.must_change_password){finishCustomerLogin(user);return}
+    shell(false);
+    await view('overview');
+    return;
+  }catch(customerError){
+    if(customerError.status && ![401,403].includes(customerError.status)){
+      authScreen('login');toast(customerError.message,'error');return;
+    }
+  }
+  try{
+    S.mode='staff';
+    S.staff=await api('/admin/auth/me');
+    shell(true);
+    await view('staff-overview');
+    return;
+  }catch(staffError){
+    if(staffError.status && ![401,403].includes(staffError.status)){
+      authScreen('login');toast(staffError.message,'error');return;
+    }
+  }
+  S.mode='customer';
+  authScreen('login');
+}
+restoreSession();
