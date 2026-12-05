@@ -149,6 +149,25 @@ adminRouter.delete('/customers/:id', (req, _res, next) => {
   res.json({ deleted: true, customerId: req.params.id });
 });
 
+adminRouter.patch('/customers/:id/status', (req,_res,next) => {
+  const isSuperAdmin=req.staff?.roleCodes?.has?.('super_admin')||req.staff?.roles?.includes?.('super_admin')||req.staff?.role_codes?.includes?.('super_admin');
+  if(!isSuperAdmin&&!req.staff?.permissions?.has?.('customers.suspend')) throw forbidden('Missing permission: customers.suspend');
+  next();
+}, validate(z.object({status:z.enum(['active','suspended']),reason:z.string().trim().min(10).max(500)})), async(req,res)=>{
+  if(!z.uuid().safeParse(req.params.id).success) throw notFound('Customer not found');
+  const updated=await withTx(async client=>{
+    const user=(await client.query("SELECT id,status FROM users WHERE id=$1 AND deleted_at IS NULL FOR UPDATE",[req.params.id])).rows[0];
+    if(!user) throw notFound('Customer not found');
+    if(!['active','suspended'].includes(user.status)) throw badRequest('invalid_customer_status','Only active or suspended customers can be changed here');
+    if(user.status===req.validated.status) return {id:user.id,status:user.status,unchanged:true};
+    const row=(await client.query('UPDATE users SET status=$2,updated_at=now() WHERE id=$1 RETURNING id,status',[user.id,req.validated.status])).rows[0];
+    await audit(client,{actorType:'staff',actorId:req.staff.id,action:req.validated.status==='suspended'?'customer.suspended':'customer.reactivated',entityType:'user',entityId:user.id,ip:req.ip,details:{previous_status:user.status,reason:req.validated.reason,support_access_preserved:true}});
+    await notify(client,user.id,'security',req.validated.status==='suspended'?'Account access suspended':'Account access restored',req.validated.status==='suspended'?'Your banking access is suspended. You can still contact ZenvoBank Support through live chat.':'Your banking access has been restored.');
+    return row;
+  });
+  res.json({customer:updated,supportAccess:updated.status==='suspended'});
+});
+
 adminRouter.get('/customers/:id', requirePermission('customers.read'), async (req, res) => {
   if (!z.uuid().safeParse(req.params.id).success) throw notFound('Customer not found');
   const u = (await query(
