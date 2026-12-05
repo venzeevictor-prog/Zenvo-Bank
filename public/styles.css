@@ -96,3 +96,49 @@ html{scroll-behavior:smooth;scroll-padding-top:88px}.public-home{background:#fff
 
 /* Compact customer avatars in the staff directory. */
 .directory-profile{padding:0;border:0;margin:0;gap:10px}.directory-photo,.directory-avatar{width:38px!important;height:38px!important;flex:0 0 38px!important;border-radius:50%!important}.directory-avatar{font-size:12px}
+
+
+/* Guided OPay-inspired transfer experience */
+.transfer-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:4px 0 22px;max-width:900px}
+.transfer-choice{display:flex;align-items:center;gap:14px;padding:18px 20px;border:1px solid #e6ebf4;border-radius:16px;background:#fff;text-align:left;color:#263653;cursor:pointer;transition:.18s ease}
+.transfer-choice:hover,.transfer-choice.active{border-color:#4778e7;background:#f5f8ff;box-shadow:0 8px 24px #244b9010}
+.transfer-choice-icon{width:45px;height:45px;display:grid;place-items:center;flex:0 0 45px;border-radius:14px;background:#eaf0ff;color:#3265df;font-size:23px}
+.transfer-choice>span:nth-child(2){display:grid;gap:5px;flex:1}
+.transfer-choice b{font-size:13px}.transfer-choice small{font-size:10px;color:#8792a6;line-height:1.5}.transfer-choice>i{font-style:normal;color:#7184ad;font-size:22px}
+.transfer-workspace{max-width:900px;padding:28px;border:1px solid #e8edf5;border-radius:18px;background:#fff;box-shadow:0 12px 35px #1a31500a}
+.transfer-workspace-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:24px}
+.transfer-workspace-head h2{font-size:23px;letter-spacing:-.7px;margin:9px 0 7px;color:#20314f}
+.transfer-workspace-head p{font-size:11px;color:#8591a5;line-height:1.7;margin:0}
+.transfer-secure{white-space:nowrap;padding:9px 12px;border-radius:30px;background:#eff8f4;color:#278362;font-size:9px;font-weight:800}
+.transfer-progress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 28px}
+.transfer-progress-step{position:relative;display:flex;align-items:center;gap:8px;color:#9aa5b7}
+.transfer-progress-step:after{content:"";height:2px;flex:1;background:#e8edf4}
+.transfer-progress-step:last-child:after{display:none}
+.transfer-progress-step span{width:25px;height:25px;display:grid;place-items:center;flex:0 0 25px;border-radius:50%;background:#eef1f6;color:#78869e;font-size:10px;font-weight:850}
+.transfer-progress-step small{font-size:9px;font-weight:750;white-space:nowrap}
+.transfer-progress-step.active{color:#3265df}.transfer-progress-step.active span{background:#3265df;color:#fff}.transfer-progress-step.active:after{background:#b9caf5}
+.transfer-wizard{max-width:570px;display:grid;gap:18px}
+.transfer-screen{display:grid;gap:17px}
+.transfer-screen h3{font-size:17px;color:#263653;margin:0}
+.transfer-wizard label{display:grid;gap:8px;color:#485773;font-size:11px;font-weight:750}
+.transfer-wizard input,.transfer-wizard select,.transfer-wizard textarea{width:100%;min-height:47px;padding:13px 14px;border:1px solid #dfe5ef;border-radius:10px;background:#fff;color:#233451;font:inherit;font-size:13px;outline:none}
+.transfer-wizard textarea{min-height:90px;resize:vertical}
+.transfer-wizard input:focus,.transfer-wizard select:focus,.transfer-wizard textarea:focus{border-color:#4778e7;box-shadow:0 0 0 3px #4778e71a}
+.transfer-wizard .primary,.transfer-wizard .secondary{min-height:47px;border-radius:10px;font-size:12px;font-weight:800}
+.transfer-wizard .secondary{border:1px solid #dfe5ef;background:#fff;color:#53627d;padding:0 18px}
+.transfer-screen-actions{display:flex;justify-content:space-between;gap:12px;margin-top:3px}
+.transfer-screen-actions .primary{flex:1}
+.transfer-wizard .optional{color:#9aa4b5;font-weight:500}
+.recipient-confirmation,.transfer-recipient-chip{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #cfe9dc;border-radius:12px;background:#f2faf6;color:#237d5e}
+.recipient-confirmation>span,.transfer-recipient-chip>span{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#d9f1e5;font-weight:900}
+.recipient-confirmation div,.transfer-recipient-chip div{display:grid;gap:4px}
+.recipient-confirmation small,.transfer-recipient-chip small{font-size:9px;color:#6b9b86}
+.recipient-confirmation b,.transfer-recipient-chip b{font-size:12px;color:#246b53}
+.transfer-review{display:grid;gap:0;border:1px solid #e8edf4;border-radius:13px;overflow:hidden;background:#fbfcfe}
+.transfer-review>div{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding:13px 15px;border-bottom:1px solid #edf0f5}
+.transfer-review>div:last-child{border-bottom:0}
+.transfer-review small{font-size:10px;color:#8b96a9}.transfer-review b{max-width:65%;text-align:right;font-size:11px;color:#2d3d5a;overflow-wrap:anywhere}
+.transfer-history{max-width:900px;margin-top:28px;padding:22px 0}
+.transfer-history h2{font-size:18px;margin:8px 0;color:#253653}
+.transfer-history p{font-size:10px;color:#8a95a8;margin:0 0 16px}
+@media(max-width:650px){.transfer-choice-grid{grid-template-columns:1fr;gap:9px}.transfer-choice{padding:14px}.transfer-workspace{padding:18px 14px;border-radius:14px}.transfer-workspace-head{display:block}.transfer-secure{display:inline-flex;margin-top:12px}.transfer-progress{gap:3px}.transfer-progress-step{gap:5px}.transfer-progress-step small{font-size:8px}.transfer-progress-step span{width:22px;height:22px;flex-basis:22px}.transfer-review>div{gap:10px;padding:12px}.transfer-screen-actions{gap:8px}.transfer-wizard .primary,.transfer-wizard .secondary{padding-left:12px;padding-right:12px}}
