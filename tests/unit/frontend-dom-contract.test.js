@@ -24,7 +24,7 @@ test('staff MFA form exists before any login flow can display it', () => {
 });
 
 test('Transfers screen uses the delegated collection handler without calling forEach on a single element', () => {
-  assert.doesNotMatch(appJs, /\$\('\[data-transfer-(?:mode|panel)\]'\)\.forEach/);
+  assert.doesNotMatch(appJs, /(?<!\$)\$\('\[data-transfer-(?:mode|panel)\]'\)\.forEach/);
   assert.match(appJs, /if\(name==='transfers'\)\{\s*\$\('#view'\)\.innerHTML=await transfersView\(\);\s*\}/);
   assert.match(appJs, /if\(b\.hasAttribute\('data-transfer-mode'\)\)[\s\S]*?\$\$\('\[data-transfer-panel\]'\)\.forEach/);
 });
