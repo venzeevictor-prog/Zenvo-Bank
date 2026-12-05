@@ -108,14 +108,16 @@ adminRouter.post('/staff', async (req, res) => {
 
 // ----- Customers -----
 adminRouter.get('/customers', requirePermission('customers.read'),
-  validate(page.extend({ q: z.string().trim().min(2).max(100) }), 'query'), async (req, res) => {
+  validate(page.extend({ q: z.string().trim().max(100).default('') }), 'query'), async (req, res) => {
     const { q, limit, offset } = req.validatedQuery;
-    const like = `%${q.replace(/[%_\\]/g, '\\$&')}%`;
+    const like = `%${q.replace(/[%_\\]/g, '\\validate(page.extend({ q: z.string().trim().min(2).max(100) }), 'query'), async (req, res) => {
+    const { q, limit, offset } = req.validatedQuery;
+    const like = `%${q.replace(/[%_\\]/g, '\\$&')}%`;')}%`;
     const { rows } = await query(
       `SELECT DISTINCT u.id, u.email, p.full_name, u.country_code, u.status, u.kyc_status
          FROM users u JOIN user_profiles p ON p.user_id = u.id
          LEFT JOIN customer_accounts a ON a.user_id = u.id
-        WHERE u.deleted_at IS NULL AND (u.id::text = $1 OR u.email ILIKE $2 OR p.full_name ILIKE $2 OR a.public_identifier = $1)
+        WHERE u.deleted_at IS NULL AND ($1 = '' OR u.id::text = $1 OR u.email ILIKE $2 OR p.full_name ILIKE $2 OR a.public_identifier = $1)
         ORDER BY p.full_name LIMIT $3 OFFSET $4`, [q, like, limit, offset]);
     res.json({ customers: rows, limit, offset });
   });
