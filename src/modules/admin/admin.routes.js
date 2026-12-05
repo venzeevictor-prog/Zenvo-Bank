@@ -108,7 +108,7 @@ adminRouter.post('/staff', async (req, res) => {
 
 // ----- Customers -----
 adminRouter.get('/customers', requirePermission('customers.read'),
-  validate(page.extend({ q: z.string().trim().max(100).default('') }), 'query'), async (req, res) => {
+  validate(page.extend({ q: z.string().trim().max(100).refine(value => value.length === 0 || value.length >= 2, 'Search query must be empty or at least 2 characters').default('') }), 'query'), async (req, res) => {
     const { q, limit, offset } = req.validatedQuery;
     const like = `%${q.replace(/[%_\\]/g, '\\$&')}%`;
     const { rows } = await query(
