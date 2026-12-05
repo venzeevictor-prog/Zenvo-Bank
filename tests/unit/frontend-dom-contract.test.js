@@ -22,3 +22,15 @@ test('shared shell tolerates the homepage element being absent on the separate l
 test('staff MFA form exists before any login flow can display it', () => {
   assert.match(appJs, /staffMfaForm\.id='staff-mfa'[\s\S]*?\$\('#login-otp'\)\.after\(staffMfaForm\)[\s\S]*?restoreSession\(\);/);
 });
+
+test('Transfers screen uses the delegated collection handler without calling forEach on a single element', () => {
+  assert.doesNotMatch(appJs, /\$\('\[data-transfer-(?:mode|panel)\]'\)\.forEach/);
+  assert.match(appJs, /if\(name==='transfers'\)\{\s*\$\('#view'\)\.innerHTML=await transfersView\(\);\s*\}/);
+  assert.match(appJs, /if\(b\.hasAttribute\('data-transfer-mode'\)\)[\s\S]*?\$\$\('\[data-transfer-panel\]'\)\.forEach/);
+});
+
+test('static HTML, JavaScript and CSS assets are not cached across deployments', () => {
+  const serverJs = fs.readFileSync(path.join(root, 'src/app.js'), 'utf8');
+  assert.match(serverJs, /maxAge:\s*0/);
+  assert.match(serverJs, /setHeaders\(res, filePath\)[\s\S]*?Cache-Control', 'no-store'/);
+});
