@@ -84,3 +84,5 @@ html{scroll-behavior:smooth;scroll-padding-top:88px}.public-home{background:#fff
 .support-empty{display:grid;place-items:center;text-align:center;padding:45px 20px;color:var(--muted);min-height:300px}.support-empty b{color:var(--ink);font-size:14px;margin:10px 0 4px}.support-empty p{font-size:11px;line-height:1.6;max-width:280px}
 .support-attach-preview{font-size:10px;color:#66748b;margin-top:6px}
 @media(max-width:850px){.support-layout{grid-template-columns:1fr}.support-list{max-height:280px}.support-chat{min-height:560px}.support-chat-body{max-height:420px}.support-message{max-width:92%}}
+
+.profile-photo{width:58px;height:58px;flex:0 0 58px;object-fit:cover;border-radius:50%;border:2px solid #e5ebfa;background:#f1f4fb}.profile-summary .profile-large{width:58px;height:58px;flex:0 0 58px;border-radius:50%}
