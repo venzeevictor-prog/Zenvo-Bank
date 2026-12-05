@@ -34,3 +34,18 @@ test('static HTML, JavaScript and CSS assets are not cached across deployments',
   assert.match(serverJs, /maxAge:\s*0/);
   assert.match(serverJs, /setHeaders\(res, filePath\)[\s\S]*?Cache-Control', 'no-store'/);
 });
+
+
+test('customer and staff login pages request versioned transfer UI assets', () => {
+  for (const html of [loginHtml, fs.readFileSync(path.join(root, 'public/staff-login.html'), 'utf8')]) {
+    assert.match(html, /styles\\.css\\?v=20261205-transfer-flow-v2/);
+    assert.match(html, /app\\.js\\?v=20261205-transfer-flow-v2/);
+  }
+});
+
+test('international transfer screen exposes the four guided stages and optional SWIFT field', () => {
+  assert.match(appJs, /steps\(\['Beneficiary','Bank details','Amount','Review'\]\)/);
+  assert.match(appJs, /name="swiftCode" maxlength="11" placeholder="8 or 11 characters"/);
+  assert.match(appJs, /data-transfer-step="4"[\s\S]*?Submit payment instruction/);
+  assert.match(appJs, /no money will be debited and no payment will be sent/i);
+});
