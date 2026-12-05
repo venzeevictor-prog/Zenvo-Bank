@@ -70,9 +70,12 @@ transfersRouter.post('/international', validate(internationalSchema), async(req,
     if(!country) throw badRequest('invalid_bank_country','Select a valid bank country');
     const currency=(await client.query('SELECT 1 FROM currencies WHERE code=$1 AND enabled=true',[input.destinationCurrency])).rowCount;
     if(!currency) throw badRequest('invalid_destination_currency','Destination currency is not supported');
-    const prior=(await client.query('SELECT id,source_account_id,source_amount,source_currency,status,financial_transaction_id FROM international_transfer_requests WHERE user_id=$1 AND idempotency_key=$2 FOR UPDATE',[req.user.id,key])).rows[0];
+    const prior=(await client.query('SELECT id,source_account_id,source_amount,source_currency,status,financial_transaction_id,beneficiary_name,beneficiary_iban,beneficiary_swift,bank_name,bank_country,destination_currency,purpose FROM international_transfer_requests WHERE user_id=$1 AND idempotency_key=$2 FOR UPDATE',[req.user.id,key])).rows[0];
     if(prior){
-      if(prior.source_account_id!==account.id||String(prior.source_amount)!==amount.text||prior.source_currency!==account.currency) throw badRequest('idempotency_key_reuse','This Idempotency-Key was already used for a different transfer');
+      if(prior.source_account_id!==account.id||parseAmount(String(prior.source_amount),account.decimals).units!==amount.units||prior.source_currency!==account.currency||
+        prior.beneficiary_name!==input.beneficiaryName||prior.beneficiary_iban!==iban||prior.beneficiary_swift!==swift||
+        prior.bank_name!==input.bankName||prior.bank_country!==input.bankCountry||prior.destination_currency!==input.destinationCurrency||prior.purpose!==input.purpose)
+        throw badRequest('idempotency_key_reuse','This Idempotency-Key was already used for a different transfer');
       return {request:prior,replayed:true};
     }
     const balance=await getBalances(client,account.id);
