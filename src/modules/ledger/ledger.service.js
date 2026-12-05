@@ -18,6 +18,7 @@ const SYSTEM_ROLES = {
   CORRECTIONS: { type: 'asset',   name: 'Corrections suspense' },
   PROMO:       { type: 'expense', name: 'Promotional credits expense' },
   FEES:        { type: 'revenue', name: 'Fee revenue' },
+  INTERNATIONAL_PENDING: { type: 'liability', name: 'International transfers pending settlement' },
 };
 
 /** Get-or-create the per-currency system ledger account for a role. */
