@@ -38,14 +38,14 @@ test('static HTML, JavaScript and CSS assets are not cached across deployments',
 
 test('customer and staff login pages request versioned transfer UI assets', () => {
   for (const html of [loginHtml, fs.readFileSync(path.join(root, 'public/staff-login.html'), 'utf8')]) {
-    assert.match(html, /styles\.css\?v=20261205-transfer-flow-fix1/);
-    assert.match(html, /app\.js\?v=20261205-transfer-flow-fix1/);
+    assert.match(html, /styles\.css\?v=20261205-pending-debit-responsive-v2/);
+    assert.match(html, /app\.js\?v=20261205-pending-debit-responsive-v2/);
   }
 });
 
-test('international transfer screen exposes the four guided stages and optional SWIFT field', () => {
+test('international transfer screen exposes four guided stages, optional SWIFT, and no blocking provider warning', () => {
   assert.match(appJs, /steps\(\['Beneficiary','Bank details','Amount','Review'\]\)/);
   assert.match(appJs, /name="swiftCode" maxlength="11" placeholder="8 or 11 characters"/);
-  assert.match(appJs, /data-transfer-step="4"[\s\S]*?Submit payment instruction/);
-  assert.match(appJs, /no money will be debited and no payment will be sent/i);
+  assert.match(appJs, /data-transfer-step="4"[\s\S]*?Submit transfer/);
+  assert.doesNotMatch(appJs, /International settlement is not connected yet/i);
 });
