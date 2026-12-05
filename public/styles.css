@@ -168,3 +168,51 @@ html{scroll-behavior:smooth;scroll-padding-top:88px}.public-home{background:#fff
 :root[data-theme="dark"] .tag.restricted,:root[data-theme="dark"] .tag.rejected,:root[data-theme="dark"] .tag.failed{background:#45272c;color:#ffb5bc}
 :root[data-theme="dark"] .account-box .account-balance{color:#e8eef9}
 :root[data-theme="dark"] .portal-switch{background:#1a2941;border-color:#35445d}
+
+
+/* Responsive layout hardening: prevent page-level horizontal overflow */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+*,*::before,*::after{min-width:0}
+img,video,canvas,svg{max-width:100%}
+button,input,select,textarea{max-width:100%}
+.shell,.main,.content,#view,.panel,.grid,.dashboard,.stats,.account-grid,.transfer-workspace,.transfer-wizard,.transfer-screen,.transfer-history,.table-wrap{min-width:0;max-width:100%}
+.content{overflow-wrap:anywhere}
+.panel-head,.page-head,.transfer-workspace-head,.transfer-screen-actions{flex-wrap:wrap}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.table{min-width:620px}
+.transfer-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.transfer-choice{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.transfer-choice>span:nth-child(2){min-width:0}
+.transfer-choice small,.transfer-workspace-head p,.transfer-review b,.transfer-history p{overflow-wrap:anywhere}
+.transfer-workspace{overflow:hidden}
+.transfer-progress{display:flex;gap:8px;max-width:100%;overflow-x:auto;padding-bottom:5px}
+.transfer-progress-step{flex:1 0 0;min-width:62px}
+.transfer-wizard label,.transfer-wizard input,.transfer-wizard select,.transfer-wizard textarea{min-width:0;width:100%;max-width:100%}
+.transfer-review{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.transfer-review>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .topbar{min-width:0}
+ .content{width:100%;padding-left:14px;padding-right:14px}
+ .stats,.account-grid,.dashboard,.field-row{grid-template-columns:minmax(0,1fr)}
+ .stats .stat:last-child{grid-column:auto}
+ .transfer-choice-grid{grid-template-columns:minmax(0,1fr)}
+ .transfer-workspace{padding:16px}
+ .transfer-workspace-head{align-items:flex-start}
+ .transfer-secure{white-space:normal}
+ .transfer-review{grid-template-columns:minmax(0,1fr)}
+ .transfer-screen-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .transfer-screen-actions button{width:100%;min-width:0}
+ .page-head{align-items:flex-start}
+ .panel{padding:16px}
+ .search-form{flex-wrap:wrap}
+ .search-form button{flex:0 0 auto}
+}
+@media(max-width:420px){
+ .topbar{padding-left:11px;padding-right:11px}
+ .content{padding-left:11px;padding-right:11px}
+ .transfer-screen-actions{grid-template-columns:minmax(0,1fr)}
+ .transfer-progress-step small{font-size:8px}
+ .transfer-workspace h2{font-size:21px;letter-spacing:-.5px}
+ .transfer-choice{padding:13px}
+ .app-footer{flex-wrap:wrap;overflow-wrap:anywhere}
+}
