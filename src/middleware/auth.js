@@ -37,7 +37,7 @@ export async function requireUser(req, _res, next) {
        FROM user_sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = $1 AND s.kind = 'customer' AND s.revoked_at IS NULL AND s.expires_at > now() AND u.deleted_at IS NULL`,
     [hashToken(token)]);
-  if (!rows[0] || rows[0].status === 'closed') throw unauthorized();
+  if (!rows[0] || !['active','pending_verification'].includes(rows[0].status)) throw unauthorized();
   checkCsrf(req, 'customer');
   if (rows[0].must_change_password && !['/session', '/me/password', '/logout'].includes(req.path)) {
     throw forbidden('You must change your temporary password before using your account');
