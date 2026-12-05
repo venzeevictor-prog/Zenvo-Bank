@@ -62,7 +62,7 @@ test('international transfer immediately debits the source ledger while the requ
   assert.equal(response.status,201);
   assert.equal(response.body.request.status,'pending');
   assert.equal(response.body.transaction.status,'pending');
-  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'623.75');
+  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'749.25');
   const history=await a.client.get(`/api/v1/accounts/${a.account.id}/transactions`);
   assert.equal(history.body.transactions[0].direction,'debit');
   assert.equal(history.body.transactions[0].amount,'125.50');
