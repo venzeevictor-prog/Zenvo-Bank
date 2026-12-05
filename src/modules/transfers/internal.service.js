@@ -62,10 +62,11 @@ export async function internalTransfer({ user, sourceAccountId, recipientIdentif
   });
   if (!result.replayed) {
     const alert = { amount: result.transaction.amount, currency: result.transaction.currency, reference: result.transaction.reference, description: result.description };
-    await Promise.all([
+    const [debitEmail, creditEmail] = await Promise.all([
       sendTransactionEmail({ accountId: result.sourceAccountId, direction: 'debit', ...alert }),
       sendTransactionEmail({ accountId: result.destinationAccountId, direction: 'credit', ...alert }),
     ]);
+    result.emailNotifications = { debit: debitEmail, credit: creditEmail };
   }
   delete result.sourceAccountId; delete result.destinationAccountId; delete result.description;
   return result;
