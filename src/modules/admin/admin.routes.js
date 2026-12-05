@@ -106,6 +106,14 @@ adminRouter.post('/staff', async (req, res) => {
   res.status(201).json({ staff: created, role: input.role });
 });
 
+// ----- International transfer instructions -----
+adminRouter.get('/international-transfers', requirePermission('ledger.read'), async(_req,res)=>{
+  const {rows}=await query(`SELECT r.id,r.beneficiary_name,r.beneficiary_iban,r.beneficiary_swift,r.bank_name,r.bank_country,r.destination_currency,r.source_amount,r.source_currency,r.purpose,r.status,r.created_at,u.email,p.full_name
+    FROM international_transfer_requests r JOIN users u ON u.id=r.user_id JOIN user_profiles p ON p.user_id=u.id
+    ORDER BY r.created_at DESC LIMIT 200`);
+  res.json({requests:rows});
+});
+
 // ----- Customers -----
 adminRouter.get('/customers', requirePermission('customers.read'),
   validate(page.extend({ q: z.string().trim().max(100).refine(value => value.length === 0 || value.length >= 2, 'Search query must be empty or at least 2 characters').default('') }), 'query'), async (req, res) => {
