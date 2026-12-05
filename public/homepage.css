@@ -22,3 +22,24 @@
 @media(max-width:900px){.z2-header{padding:0 24px}.z2-nav{gap:18px}.z2-hero{padding:60px 35px;gap:20px;grid-template-columns:1fr 1fr}.z2-hero h1{font-size:55px}.z2-stage{padding-left:0;padding-right:0}.z2-ribbon{gap:14px;flex-wrap:wrap}.z2-ribbon>span{width:100%;text-align:center}.z2-experience,.z2-security,.z2-faq{padding:80px 28px}.z2-tools{padding:75px 35px;gap:45px}.z2-security,.z2-faq{gap:45px}}
 @media(max-width:680px){.z2-notice{font-size:7px;letter-spacing:1px}.z2-header{height:68px;padding:0 18px}.z2-brand{font-size:18px}.z2-symbol{width:31px;height:31px}.z2-nav{display:none;position:absolute;top:62px;left:12px;right:12px;padding:15px;background:white;border:1px solid #e7ebf3;border-radius:10px;box-shadow:0 15px 35px #13274c20;flex-direction:column;gap:0}.z2-nav.open{display:flex}.z2-nav a{padding:13px 8px}.z2-login{display:none}.z2-signin{padding:11px 13px}.z2-menu{display:block;border:0;background:transparent;color:#243451;font-size:20px;padding:6px}.z2-hero{display:block;padding:62px 23px 55px}.z2-hero h1{font-size:52px;letter-spacing:-3px}.z2-hero-copy>p{font-size:13px}.z2-actions{align-items:flex-start;flex-direction:column;gap:17px}.z2-access-note{margin-top:35px}.z2-stage{margin:50px auto 0;max-width:430px;padding:10px 8px 33px}.z2-window{transform:none}.z2-window-body{padding:18px}.z2-float-note{right:-5px;bottom:20px}.z2-stage-caption{left:10px;font-size:6px}.z2-ribbon{padding:22px 16px;gap:12px 16px}.z2-ribbon b{font-size:7px}.z2-ribbon i{width:3px;height:3px}.z2-experience{padding:75px 20px}.z2-section-intro{display:block;margin-bottom:30px}.z2-section-intro .z2-eyebrow{margin-bottom:18px}.z2-section-intro h2,.z2-tools h2,.z2-security h2,.z2-faq h2{font-size:40px}.z2-section-intro>p{margin-top:18px}.z2-experience-grid{grid-template-columns:1fr}.z2-exp-card{min-height:0;padding:20px}.z2-exp-visual{height:135px}.z2-exp-card h3{font-size:20px}.z2-tools{display:block;padding:70px 23px}.z2-tools-list{margin-top:35px}.z2-security{display:block;padding:75px 22px}.z2-security-items{margin-top:40px;grid-template-columns:1fr;gap:25px}.z2-readiness{padding:58px 22px}.z2-readiness-mark{right:20px;top:15px;font-size:90px}.z2-readiness h2{font-size:36px;letter-spacing:-1.8px}.z2-readiness-foot{gap:7px}.z2-readiness-foot span{font-size:7px;padding:8px}.z2-faq{display:block;padding:75px 22px}.z2-faq-list{margin-top:35px}.z2-last{padding:48px 23px;display:block}.z2-last h2{font-size:39px}.z2-last>.z2-signin{margin-top:20px}.z2-footer{padding:30px 20px 20px}.z2-footer-main{flex-wrap:wrap;gap:10px}.z2-footer-main p{order:3;flex-basis:100%}.z2-footer-main button{margin-left:auto}.z2-footer-bottom{flex-wrap:wrap;gap:10px}.z2-footer-bottom span:nth-child(2){flex-basis:100%;order:3}}
 @media(prefers-reduced-motion:reduce){.z2-home *{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* Responsive overflow protection for the public homepage */
+html,body,.public-home,.z2-home{width:100%;max-width:100%;overflow-x:hidden}
+*,*::before,*::after{min-width:0}
+img,video,svg,canvas{max-width:100%}
+.z2-home section,.z2-header,.z2-hero,.z2-footer,.z2-experience-grid,.z2-tools,.z2-security,.z2-faq{max-width:100%}
+.z2-home h1,.z2-home h2,.z2-home h3,.z2-home p,.z2-home a,.z2-home button{overflow-wrap:anywhere}
+.z2-hero,.z2-experience-grid,.z2-tools,.z2-security,.z2-faq{min-width:0}
+@media(max-width:680px){
+ .z2-header{width:100%;padding-left:14px;padding-right:14px}
+ .z2-hero{width:100%;padding-left:18px;padding-right:18px}
+ .z2-hero h1{font-size:clamp(36px,11vw,52px);letter-spacing:-2px}
+ .z2-stage{width:100%;max-width:100%;overflow:hidden}
+ .z2-window{max-width:100%}
+ .z2-float-note{max-width:calc(100% - 18px);right:9px}
+ .z2-tools,.z2-security,.z2-faq,.z2-experience,.z2-last{padding-left:18px;padding-right:18px}
+ .z2-tools-list>div{min-width:0}
+ .z2-footer{padding-left:16px;padding-right:16px}
+ .z2-footer-main,.z2-footer-bottom{min-width:0;flex-wrap:wrap}
+}
