@@ -221,7 +221,7 @@ if(b.hasAttribute('data-transfer-mode')){
  return;
 }
 if(b.hasAttribute('data-transfer-next')||b.hasAttribute('data-transfer-back')){
- const form=b.closest('[data-transfer-wizard]'),screens=$$('[data-transfer-step]',form),current=Number(form.dataset.step||1),max=screens.length;
+ const form=b.closest('[data-transfer-wizard]'),screens=[...form.querySelectorAll('[data-transfer-step]')],current=Number(form.dataset.step||1),max=screens.length;
  const next=b.hasAttribute('data-transfer-next')?current+1:current-1;
  if(next>current){
   const screen=form.querySelector('[data-transfer-step="'+current+'"]');
@@ -245,7 +245,7 @@ if(b.hasAttribute('data-transfer-next')||b.hasAttribute('data-transfer-back')){
   set('[data-review-int-amount]',money(fd.get('amount'),(opt?.textContent||'NGN').split(' · ')[0]));set('[data-review-purpose]',fd.get('purpose'));
  }
  form.dataset.step=String(next);screens.forEach(s=>s.classList.toggle('hidden',Number(s.dataset.transferStep)!==next));
- $$('[data-progress-step]',form.closest('.transfer-workspace')).forEach(p=>p.classList.toggle('active',Number(p.dataset.progressStep)<=next));
+ [...form.closest('.transfer-workspace').querySelectorAll('[data-progress-step]')].forEach(p=>p.classList.toggle('active',Number(p.dataset.progressStep)<=next));
  return;
 }
 if(b.hasAttribute('data-retry-customer-directory')){await loadCustomerDirectory($('#customer-search')?.elements.q?.value?.trim()||'');return}
