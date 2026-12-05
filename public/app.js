@@ -31,6 +31,7 @@ async function login(data){
     S.staffMfaChallenge=r.challengeId;authScreen('staff-mfa');$('#staff-mfa [name=otp]').value=r.devOtp||'';if(r.devOtp)toast('Development staff code: '+r.devOtp,'success');
   }else{
     let r=await api('/auth/login',{method:'POST',body:JSON.stringify(data)});
+    if(r.supportOnly){S.user=r.user;S.suspendedSupportOnly=true;S.supportId=null;shell(false);toast('Banking access is suspended. You can contact support here.','warning');await view('support');return}
     S.loginChallenge=r.challengeId;
     if(r.otpRequired){authScreen('otp');$('#login-otp [name=otp]').value=r.devOtp||'';if(r.devOtp)toast('Development OTP: '+r.devOtp,'success');return}
     await finishCustomerLogin(r.user);
