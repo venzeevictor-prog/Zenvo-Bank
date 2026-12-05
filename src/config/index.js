@@ -20,7 +20,7 @@ export const config = {
   sessionTtlHours: Number(env.SESSION_TTL_HOURS || 12),
   staffSessionTtlHours: Number(env.STAFF_SESSION_TTL_HOURS || 8),
   exposeDevTokens: nodeEnv !== 'production',
-  accountsAreTest: false,
+  accountsAreTest: nodeEnv !== 'production',
   rateLimitEnabled: nodeEnv !== 'test',
   paymentProvider: env.PAYMENT_PROVIDER || '',
   paymentWebhookSecret: env.PAYMENT_PROVIDER_WEBHOOK_SECRET || '',
