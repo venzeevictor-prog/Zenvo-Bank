@@ -1,3 +1,4 @@
+import express from 'express';
 import { Router } from 'express';
 import { z } from 'zod';
 import { query, withTx } from '../../database/pool.js';
@@ -42,9 +43,33 @@ customerRouter.get('/session', async (req, res) => {
 customerRouter.get('/me', async (req, res) => {
   const { rows } = await query(
     `SELECT u.id, u.email, u.status, u.country_code, u.preferred_language, u.display_currency, u.kyc_status,
-            u.email_verified_at IS NOT NULL AS email_verified, u.tx_pin_hash IS NOT NULL AS has_pin, u.must_change_password, p.full_name
+            u.email_verified_at IS NOT NULL AS email_verified, u.tx_pin_hash IS NOT NULL AS has_pin, u.must_change_password, p.full_name, p.profile_photo_updated_at
        FROM users u JOIN user_profiles p ON p.user_id = u.id WHERE u.id = $1`, [req.user.id]);
   res.json(rows[0]);
+});
+
+customerRouter.get('/me/profile-photo', async (req, res) => {
+  const photo = (await query('SELECT profile_photo_data, profile_photo_mime FROM user_profiles WHERE user_id=$1', [req.user.id])).rows[0];
+  if (!photo?.profile_photo_data) throw notFound('Profile picture not found');
+  res.set('Content-Type', photo.profile_photo_mime).set('Cache-Control', 'private, no-store').set('X-Content-Type-Options', 'nosniff').send(photo.profile_photo_data);
+});
+
+customerRouter.put('/me/profile-photo', express.raw({ type: '*/*', limit: '3mb' }), async (req, res) => {
+  if (!Buffer.isBuffer(req.body) || req.body.length < 1) throw badRequest('empty_photo', 'Choose a profile picture first');
+  const mime = String(req.get('content-type') || '').split(';')[0].toLowerCase();
+  const data = req.body;
+  const valid = {
+    'image/jpeg': data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff,
+    'image/png': data.length >= 8 && data.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10])),
+    'image/webp': data.length >= 12 && data.subarray(0, 4).toString() === 'RIFF' && data.subarray(8, 12).toString() === 'WEBP'
+  };
+  if (!Object.hasOwn(valid, mime) || !valid[mime]) throw badRequest('invalid_profile_photo', 'Use a valid JPEG, PNG or WebP image');
+  await withTx(async client => {
+    await client.query('UPDATE user_profiles SET profile_photo_data=$2, profile_photo_mime=$3, profile_photo_updated_at=now() WHERE user_id=$1', [req.user.id, data, mime]);
+    await audit(client, { actorType: 'customer', actorId: req.user.id, action: 'customer.profile_photo_updated', entityType: 'user', entityId: req.user.id, ip: req.ip, details: { mime, bytes: data.length } });
+  });
+  const updated = (await query('SELECT profile_photo_updated_at FROM user_profiles WHERE user_id=$1', [req.user.id])).rows[0];
+  res.json({ updated: true, profile_photo_updated_at: updated.profile_photo_updated_at });
 });
 
 customerRouter.post('/me/pin', validate(z.object({ password: z.string().min(1), pin: z.string().regex(/^\d{6}$/) })), async (req, res) => {
