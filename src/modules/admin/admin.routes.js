@@ -121,7 +121,7 @@ adminRouter.post('/international-transfers/:id/reject', requirePermission('ledge
     const request=(await client.query("SELECT * FROM international_transfer_requests WHERE id=$1 FOR UPDATE",[req.params.id])).rows[0];
     if(!request)throw notFound('International transfer not found');
     if(request.status==='rejected')return {replayed:true,status:'rejected'};
-    if(!['pending_provider','processing'].includes(request.status))throw conflict('transfer_not_rejectable','Only pending transfers can be rejected and refunded');
+    if(!['pending','processing'].includes(request.status))throw conflict('transfer_not_rejectable','Only pending transfers can be rejected and refunded');
     if(!request.financial_transaction_id)throw conflict('transfer_not_debited','This request has no debit to refund');
     const original=(await client.query('SELECT * FROM financial_transactions WHERE id=$1 FOR UPDATE',[request.financial_transaction_id])).rows[0];
     if(!original||original.status!=='pending')throw conflict('pending_debit_missing','The pending debit cannot be reversed');
