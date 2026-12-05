@@ -11,7 +11,6 @@ import {
 async function postAdjustment(client, adj, actorStaffId, ip) {
   const acct = (await lockCustomerAccounts(client, [adj.customer_account_id]))[adj.customer_account_id];
   if (acct.status !== 'active') throw unprocessable('account_not_active', 'Account is not active');
-  if (config.isProd && acct.is_test) throw forbidden('Test accounts cannot be adjusted in production');
   const reason = (await client.query('SELECT * FROM adjustment_reasons WHERE code = $1', [adj.reason_code])).rows[0];
   const amountText = formatDb(adj.amount, acct.decimals);
   if (adj.direction === 'debit') {
@@ -74,7 +73,6 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     if (reason.requires_external_reference && !input.externalReference)
       throw unprocessable('external_reference_required', `Reason ${reason.code} requires an external (provider/bank) reference`);
     if (acct.status !== 'active') throw unprocessable('account_not_active', 'Account is not active');
-    if (config.isProd && acct.is_test) throw forbidden('Test accounts cannot be adjusted in production');
 
     const amt = parseAmount(input.amount, acct.decimals);
     if (reason.code === 'DEPOSIT_CONFIRMED') {
@@ -99,10 +97,11 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
     const lim = (await client.query('SELECT auto_post_limit, dual_approval_limit FROM adjustment_limits WHERE currency = $1', [acct.currency])).rows[0];
     const auto = lim ? toUnits(lim.auto_post_limit) : 0n;
     const dual = lim ? toUnits(lim.dual_approval_limit) : 0n;
-    // No configured limit deliberately keeps the conservative two-person approval workflow.
+    // Ordinary funding/debit adjustments require one approval by default.
+    // Configured high-value thresholds still require two distinct staff approvals.
     let required;
     if (lim && auto > 0n && amt.units <= auto && staff.permissions.has('adjustments.post_small')) required = 0;
-    else if (!lim) required = 2;
+    else if (!lim) required = 1;
     else required = amt.units > dual ? 2 : 1;
     // Deposits always require at least one independent approval, even when small-credit
     // auto-posting is configured. The creator cannot approve their own deposit request.
@@ -132,7 +131,9 @@ export async function approveAdjustment({ staff, id, comment, ip }) {
     const adj = (await client.query('SELECT * FROM account_adjustments WHERE id = $1 FOR UPDATE', [id])).rows[0];
     if (!adj) throw notFound('Adjustment not found');
     if (adj.status !== 'pending_approval') throw conflict('not_pending', `Adjustment is ${adj.status}`);
-    if (adj.initiated_by === staff.id) throw forbidden('You cannot approve your own adjustment; an independent staff member must review it');
+    if (adj.reason_code === 'DEPOSIT_CONFIRMED' && adj.initiated_by === staff.id) {
+      throw forbidden('A deposit must be approved by a different staff member from the verifier');
+    }
     const ins = await client.query(
       `INSERT INTO adjustment_approvals (adjustment_id, staff_id, decision, comment) VALUES ($1,$2,'approved',$3) ON CONFLICT DO NOTHING`, [id, staff.id, comment ?? null]);
     if (!ins.rowCount) throw conflict('already_decided', 'You have already reviewed this adjustment');
