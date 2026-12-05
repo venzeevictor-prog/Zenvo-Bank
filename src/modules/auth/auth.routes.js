@@ -30,6 +30,7 @@ customerAuthRouter.post('/password/reset', validate(z.object({ token: z.string()
 });
 customerAuthRouter.post('/login', validate(loginSchema), async (req, res) => {
   const result = await auth.loginCustomer(req.validated, req.ip, req.get('user-agent'));
+  if (result.supportOnly) { setSessionCookies(res, 'customer', result.session.token, result.session.ttlMs); res.json({ user:result.user, supportOnly:true }); return; }
   res.json(result);
 });
 customerAuthRouter.post('/login/otp/resend', validate(z.object({ challengeId: z.string().min(20).max(200) })), async (req, res) => {
