@@ -52,6 +52,37 @@ test('transfer guards: PIN, funds, validation, same account, cross-currency, mis
   assert.equal((await balanceOf(a.client, a.account.id)).ledger_balance, '749.25', 'failed attempts moved nothing');
 });
 
+test('international transfer immediately debits the source ledger while the request remains pending', async () => {
+  const key=uid();
+  const response=await a.client.post('/api/v1/transfers/international',{
+    sourceAccountId:a.account.id,beneficiaryName:'Test Beneficiary',iban:'GB82WEST12345698765432',
+    swiftCode:'',bankName:'Test Bank',bankCountry:'GB',destinationCurrency:'GBP',
+    amount:'125.50',purpose:'Supplier payment',pin:PIN
+  },{'idempotency-key':key});
+  assert.equal(response.status,201);
+  assert.equal(response.body.request.status,'pending_provider');
+  assert.equal(response.body.transaction.status,'pending');
+  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'623.75');
+  const history=await a.client.get(`/api/v1/accounts/${a.account.id}/transactions`);
+  assert.equal(history.body.transactions[0].direction,'debit');
+  assert.equal(history.body.transactions[0].amount,'125.50');
+  const replay=await a.client.post('/api/v1/transfers/international',{
+    sourceAccountId:a.account.id,beneficiaryName:'Test Beneficiary',iban:'GB82WEST12345698765432',
+    swiftCode:'',bankName:'Test Bank',bankCountry:'GB',destinationCurrency:'GBP',
+    amount:'125.50',purpose:'Supplier payment',pin:PIN
+  },{'idempotency-key':key});
+  assert.equal(replay.status,200);
+  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'623.75','idempotent replay must not debit twice');
+});
+test('international transfer rejects insufficient funds without creating a pending debit', async () => {
+  const response=await a.client.post('/api/v1/transfers/international',{
+    sourceAccountId:a.account.id,beneficiaryName:'Test Beneficiary',iban:'GB82WEST12345698765432',
+    bankName:'Test Bank',bankCountry:'GB',destinationCurrency:'GBP',
+    amount:'999999.00',purpose:'Supplier payment',pin:PIN
+  },{'idempotency-key':uid()});
+  assert.equal(response.body.error.code,'insufficient_funds');
+  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'623.75');
+});
 test('restricted or unverified accounts cannot send or receive', async () => {
   const unverified = await registerCustomer(srv.base, { verify: false });
   await query("UPDATE users SET status='pending_verification' WHERE id=$1", [unverified.userId]);
