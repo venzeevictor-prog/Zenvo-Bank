@@ -50,9 +50,21 @@ export function createApp() {
   app.use('/api/v1', statementsRouter);
 
   const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
-  app.get('/login', (_req, res) => res.sendFile(fileURLToPath(new URL('../public/login.html', import.meta.url))));
-  app.get('/staff/login', (_req, res) => res.sendFile(fileURLToPath(new URL('../public/staff-login.html', import.meta.url))));
-  app.use(express.static(publicDir, { index: 'index.html', maxAge: config.isProd ? '1h' : 0 }));
+  app.get('/login', (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.sendFile(fileURLToPath(new URL('../public/login.html', import.meta.url)));
+  });
+  app.get('/staff/login', (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.sendFile(fileURLToPath(new URL('../public/staff-login.html', import.meta.url)));
+  });
+  app.use(express.static(publicDir, {
+    index: 'index.html',
+    maxAge: 0,
+    setHeaders(res, filePath) {
+      if (/\.(?:html|js|css)$/i.test(filePath)) res.setHeader('Cache-Control', 'no-store');
+    }
+  }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
