@@ -67,5 +67,7 @@ jobs:
             sleep 1
           done
           grep -q 'ZenvoBank' /tmp/zenvobank-home.html
-          curl --fail --silent http://127.0.0.1:3000/styles.css | grep -q ':root'
-          curl --fail --silent http://127.0.0.1:3000/app.js | grep -q 'function overview'
+          curl --fail --silent http://127.0.0.1:3000/styles.css -o /tmp/zenvobank-styles.css
+          grep -q ':root' /tmp/zenvobank-styles.css
+          curl --fail --silent http://127.0.0.1:3000/app.js -o /tmp/zenvobank-app.js
+          grep -q 'function overview' /tmp/zenvobank-app.js
