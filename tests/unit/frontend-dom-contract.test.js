@@ -38,8 +38,8 @@ test('static HTML, JavaScript and CSS assets are not cached across deployments',
 
 test('customer and staff login pages request versioned transfer UI assets', () => {
   for (const html of [loginHtml, fs.readFileSync(path.join(root, 'public/staff-login.html'), 'utf8')]) {
-    assert.match(html, /styles\.css\?v=20261205-pending-debit-responsive-v2/);
-    assert.match(html, /app\.js\?v=20261205-pending-debit-responsive-v2/);
+    assert.match(html, /styles\.css\?v=20261205-pending-debit-responsive-v3/);
+    assert.match(html, /app\.js\?v=20261205-pending-debit-responsive-v3/);
   }
 });
 
