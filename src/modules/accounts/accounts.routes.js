@@ -54,7 +54,7 @@ customerRouter.post('/me/pin', validate(z.object({ password: z.string().min(1), 
 
 customerRouter.get('/accounts', async (req, res) => {
   const { rows } = await query(
-    `SELECT id, public_identifier, currency, status, is_test, created_at FROM customer_accounts WHERE user_id = $1 AND status <> 'closed' ORDER BY created_at`, [req.user.id]);
+    `SELECT id, public_identifier, currency, status, created_at FROM customer_accounts WHERE user_id = $1 AND status <> 'closed' ORDER BY created_at`, [req.user.id]);
   const accounts = [];
   for (const a of rows) accounts.push({ ...a, balances: publicBalances(await getBalances({ query }, a.id)) });
   res.json({ accounts });
@@ -67,7 +67,7 @@ async function ownAccount(req) {
 }
 customerRouter.get('/accounts/:id', async (req, res) => {
   const a = await ownAccount(req);
-  res.json({ id: a.id, public_identifier: a.public_identifier, currency: a.currency, status: a.status, is_test: a.is_test,
+  res.json({ id: a.id, public_identifier: a.public_identifier, currency: a.currency, status: a.status,
     balances: publicBalances(await getBalances({ query }, a.id)) });
 });
 
@@ -76,7 +76,7 @@ customerRouter.get('/accounts/:id/transactions', validate(page, 'query'), async 
   const dec = (await query('SELECT decimals FROM currencies WHERE code = $1', [a.currency])).rows[0].decimals;
   const { limit, offset } = req.validatedQuery;
   const { rows } = await query(
-    `SELECT t.reference, t.type, t.status, t.description, t.currency, t.is_test, COALESCE(t.effective_at, t.created_at) AS created_at,
+    `SELECT t.reference, t.type, t.status, t.description, t.currency, COALESCE(t.effective_at, t.created_at) AS created_at,
             CASE p.direction WHEN 'C' THEN 'credit' ELSE 'debit' END AS direction, p.amount
        FROM ledger_postings p
        JOIN journal_entries j ON j.id = p.journal_entry_id
@@ -106,7 +106,7 @@ function shape(t, userId) {
     reference: t.reference, type: t.type, status: t.status,
     direction: outgoing ? 'debit' : 'credit',
     amount: formatDb(t.amount, t.decimals), currency: t.currency, fee: formatDb('0', t.decimals),
-    description: t.description, created_at: t.display_date, is_test: t.is_test,
+    description: t.description, created_at: t.display_date,
     counterparty: cp.name ? { name: maskName(cp.name), account: cp.ident.slice(0, 4) + '****' + cp.ident.slice(-3) } : { name: 'ZenvoBank' },
   };
 }
@@ -116,9 +116,9 @@ customerRouter.get('/transactions/:reference', async (req, res) => {
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 customerRouter.get('/transactions/:reference/receipt', async (req, res) => {
   const r = shape(await ownTransaction(req), req.user.id);
-  if (req.query.format !== 'html') return res.json({ receipt: { issuer: 'ZenvoBank', ...r, ...(r.is_test ? { notice: 'TEST TRANSACTION - simulated funds' } : {}) } });
+  if (req.query.format !== 'html') { const { is_test, ...receipt } = r; return res.json({ receipt: { issuer: 'ZenvoBank', ...receipt } }); }
   res.type('html').send(`<!doctype html><meta charset="utf-8"><title>Receipt ${esc(r.reference)}</title>
-<h1>ZenvoBank</h1>${r.is_test ? '<p><strong>TEST TRANSACTION - simulated funds</strong></p>' : ''}
+<h1>ZenvoBank</h1>
 <table><tr><th>Reference</th><td>${esc(r.reference)}</td></tr><tr><th>Type</th><td>${esc(r.type)}</td></tr>
 <tr><th>Status</th><td>${esc(r.status)}</td></tr><tr><th>Amount</th><td>${esc(r.amount)} ${esc(r.currency)} (${esc(r.direction)})</td></tr>
 <tr><th>Fee</th><td>${esc(r.fee)} ${esc(r.currency)}</td></tr><tr><th>Counterparty</th><td>${esc(r.counterparty.name)} ${esc(r.counterparty.account ?? '')}</td></tr>
