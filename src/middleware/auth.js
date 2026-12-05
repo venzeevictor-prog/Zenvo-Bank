@@ -55,7 +55,7 @@ export async function requireSupportUser(req, _res, next) {
        FROM user_sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = $1 AND s.kind = 'customer' AND s.revoked_at IS NULL AND s.expires_at > now() AND u.deleted_at IS NULL`,
     [hashToken(token)]);
-  if (!rows[0] || !['active','suspended'].includes(rows[0].status)) throw unauthorized();
+  if (!rows[0] || !['active','pending_verification','suspended'].includes(rows[0].status)) throw unauthorized();
   checkCsrf(req, 'customer');
   req.user = rows[0];
   req.user.supportOnly = rows[0].status === 'suspended';
