@@ -6,7 +6,7 @@ import { validate } from '../../middleware/validate.js';
 import { audit, notify } from '../../services/audit.js';
 import { badRequest, forbidden, notFound, conflict } from '../../utils/errors.js';
 import { formatDb } from '../../utils/money.js';
-import { getBalances, lockCustomerAccounts, publicBalances } from '../ledger/ledger.service.js';
+import { getBalances, lockCustomerAccounts, publicBalances, ensureSystemAccount, createFinancialTransaction, postJournal } from '../ledger/ledger.service.js';
 import * as adj from '../accounting/adjustments.service.js';
 import { hashSecret, openCustomerAccount } from '../auth/auth.service.js';
 
@@ -108,11 +108,41 @@ adminRouter.post('/staff', async (req, res) => {
 
 // ----- International transfer instructions -----
 adminRouter.get('/international-transfers', requirePermission('ledger.read'), async(_req,res)=>{
-  const {rows}=await query(`SELECT r.id,r.beneficiary_name,r.beneficiary_iban,r.beneficiary_swift,r.bank_name,r.bank_country,r.destination_currency,r.source_amount,r.source_currency,r.purpose,r.status,r.created_at,u.email,p.full_name
-    FROM international_transfer_requests r JOIN users u ON u.id=r.user_id JOIN user_profiles p ON p.user_id=u.id
+  const {rows}=await query(`SELECT r.id,r.beneficiary_name,r.beneficiary_iban,r.beneficiary_swift,r.bank_name,r.bank_country,r.destination_currency,r.source_amount,r.source_currency,r.purpose,r.status,r.created_at,r.financial_transaction_id,ft.reference AS transaction_reference,u.email,p.full_name
+    FROM international_transfer_requests r JOIN users u ON u.id=r.user_id JOIN user_profiles p ON p.user_id=u.id LEFT JOIN financial_transactions ft ON ft.id=r.financial_transaction_id
     ORDER BY r.created_at DESC LIMIT 200`);
   res.json({requests:rows});
 });
+
+adminRouter.post('/international-transfers/:id/reject', requirePermission('ledger.read'), validate(z.object({reason:z.string().trim().min(10).max(500)})), async(req,res)=>{
+  const result=await withTx(async client=>{
+    const request=(await client.query("SELECT * FROM international_transfer_requests WHERE id=$1 FOR UPDATE",[req.params.id])).rows[0];
+    if(!request)throw notFound('International transfer not found');
+    if(request.status==='rejected')return {replayed:true,status:'rejected'};
+    if(!['pending_provider','processing'].includes(request.status))throw conflict('transfer_not_rejectable','Only pending transfers can be rejected and refunded');
+    if(!request.financial_transaction_id)throw conflict('transfer_not_debited','This request has no debit to refund');
+    const original=(await client.query('SELECT * FROM financial_transactions WHERE id=$1 FOR UPDATE',[request.financial_transaction_id])).rows[0];
+    if(!original||original.status!=='pending')throw conflict('pending_debit_missing','The pending debit cannot be reversed');
+    const account=(await lockCustomerAccounts(client,[request.source_account_id]))[request.source_account_id];
+    const pendingLedger=await ensureSystemAccount(client,'INTERNATIONAL_PENDING',request.source_currency);
+    const refund=await createFinancialTransaction(client,{
+      type:'reversal',status:'completed',currency:request.source_currency,amount:request.source_amount,
+      description:'Refund for rejected international transfer '+original.reference,
+      staffId:req.staff.id,userId:request.user_id,toAccountId:account.id,reversesId:original.id,isTest:account.is_test,
+      metadata:{reason:req.validated.reason,international_transfer_request_id:request.id}
+    });
+    await postJournal(client,{transactionId:refund.id,description:'Refund rejected international transfer '+original.reference,currency:request.source_currency,
+      lines:[{ledgerAccountId:pendingLedger,direction:'D',amount:request.source_amount},{ledgerAccountId:account.ledger_account_id,direction:'C',amount:request.source_amount}]});
+    await client.query("UPDATE financial_transactions SET status='failed',updated_at=now() WHERE id=$1",[original.id]);
+    await client.query("UPDATE international_transfer_requests SET status='rejected',updated_at=now() WHERE id=$1",[request.id]);
+    await notify(client,request.user_id,'transfer','International transfer rejected and refunded',`Your transfer of ${request.source_amount} ${request.source_currency} was rejected. The funds have been returned to your account.`);
+    await audit(client,{actorType:'staff',actorId:req.staff.id,action:'transfer.international.rejected_refunded',entityType:'international_transfer_request',entityId:request.id,ip:req.ip,
+      details:{original_reference:original.reference,refund_reference:refund.reference,reason:req.validated.reason}});
+    return {replayed:false,status:'rejected',refundReference:refund.reference};
+  });
+  res.json(result);
+});
+
 
 // ----- Customers -----
 adminRouter.get('/customers', requirePermission('customers.read'),
