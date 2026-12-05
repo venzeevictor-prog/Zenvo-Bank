@@ -28,7 +28,8 @@ test('internal transfer debits sender and credits recipient atomically with noti
   const rc = await b.client.get(`/api/v1/transactions/${r.body.transaction.reference}/receipt`);
   assert.equal(rc.body.receipt.issuer, 'ZenvoBank'); assert.equal(rc.body.receipt.direction, 'credit');
   assert.match(rc.body.receipt.counterparty.name, /\*/, 'counterparty is masked'); assert.match(rc.body.receipt.counterparty.account, /\*\*\*\*/);
-  assert.match(rc.body.receipt.notice, /TEST/);
+  assert.equal(Object.hasOwn(rc.body.receipt, 'notice'), false, 'customer receipts do not display a blanket test-account notice');
+  assert.equal(Object.hasOwn(rc.body.receipt, 'is_test'), false, 'customer receipts do not expose internal test classification');
   const html = await b.client.get(`/api/v1/transactions/${r.body.transaction.reference}/receipt?format=html`);
   assert.match(html.body, /ZenvoBank/);
   assert.equal((await a.client.get('/api/v1/notifications')).body.notifications[0].type, 'transfer');
