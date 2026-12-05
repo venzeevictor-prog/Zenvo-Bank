@@ -60,7 +60,7 @@ test('international transfer immediately debits the source ledger while the requ
     amount:'125.50',purpose:'Supplier payment',pin:PIN
   },{'idempotency-key':key});
   assert.equal(response.status,201);
-  assert.equal(response.body.request.status,'pending_provider');
+  assert.equal(response.body.request.status,'pending');
   assert.equal(response.body.transaction.status,'pending');
   assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'623.75');
   const history=await a.client.get(`/api/v1/accounts/${a.account.id}/transactions`);
