@@ -120,7 +120,11 @@ adminRouter.get('/customers', requirePermission('customers.read'),
     res.json({ customers: rows, limit, offset });
   });
 
-adminRouter.delete('/customers/:id', requirePermission('customers.delete'), async (req, res) => {
+adminRouter.delete('/customers/:id', (req, _res, next) => {
+  const isSuperAdmin = req.staff?.roleCodes?.has?.('super_admin') || req.staff?.roles?.includes?.('super_admin') || req.staff?.role_codes?.includes?.('super_admin');
+  if (!isSuperAdmin && !req.staff?.permissions?.has?.('customers.delete')) throw forbidden('Missing permission: customers.delete');
+  next();
+}, async (req, res) => {
   if (!z.uuid().safeParse(req.params.id).success) throw notFound('Customer not found');
   await withTx(async client => {
     const customer = (await client.query(
