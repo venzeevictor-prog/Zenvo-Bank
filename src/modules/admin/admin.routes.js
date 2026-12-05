@@ -4,6 +4,7 @@ import { query, withTx } from '../../database/pool.js';
 import { requirePermission, requireStaff } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { audit, notify } from '../../services/audit.js';
+import { sendTransactionEmail } from '../../services/transaction-email.js';
 import { badRequest, forbidden, notFound, conflict } from '../../utils/errors.js';
 import { formatDb } from '../../utils/money.js';
 import { getBalances, lockCustomerAccounts, publicBalances, ensureSystemAccount, createFinancialTransaction, postJournal } from '../ledger/ledger.service.js';
@@ -115,6 +116,7 @@ adminRouter.get('/international-transfers', requirePermission('ledger.read'), as
 });
 
 adminRouter.post('/international-transfers/:id/reject', requirePermission('ledger.read'), validate(z.object({reason:z.string().trim().min(10).max(500)})), async(req,res)=>{
+  if(!z.uuid().safeParse(req.params.id).success)throw notFound('International transfer not found');
   const result=await withTx(async client=>{
     const request=(await client.query("SELECT * FROM international_transfer_requests WHERE id=$1 FOR UPDATE",[req.params.id])).rows[0];
     if(!request)throw notFound('International transfer not found');
@@ -138,8 +140,10 @@ adminRouter.post('/international-transfers/:id/reject', requirePermission('ledge
     await notify(client,request.user_id,'transfer','International transfer rejected and refunded',`Your transfer of ${request.source_amount} ${request.source_currency} was rejected. The funds have been returned to your account.`);
     await audit(client,{actorType:'staff',actorId:req.staff.id,action:'transfer.international.rejected_refunded',entityType:'international_transfer_request',entityId:request.id,ip:req.ip,
       details:{original_reference:original.reference,refund_reference:refund.reference,reason:req.validated.reason}});
-    return {replayed:false,status:'rejected',refundReference:refund.reference};
+    return {replayed:false,status:'rejected',refundReference:refund.reference,accountId:account.id,amount:request.source_amount,currency:request.source_currency};
   });
+  if(!result.replayed)result.email=await sendTransactionEmail({accountId:result.accountId,direction:'credit',amount:result.amount,currency:result.currency,reference:result.refundReference,description:'Refund for rejected international transfer'});
+  delete result.accountId;delete result.amount;delete result.currency;
   res.json(result);
 });
 
