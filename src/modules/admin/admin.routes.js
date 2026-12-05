@@ -110,9 +110,7 @@ adminRouter.post('/staff', async (req, res) => {
 adminRouter.get('/customers', requirePermission('customers.read'),
   validate(page.extend({ q: z.string().trim().max(100).default('') }), 'query'), async (req, res) => {
     const { q, limit, offset } = req.validatedQuery;
-    const like = `%${q.replace(/[%_\\]/g, '\\validate(page.extend({ q: z.string().trim().min(2).max(100) }), 'query'), async (req, res) => {
-    const { q, limit, offset } = req.validatedQuery;
-    const like = `%${q.replace(/[%_\\]/g, '\\$&')}%`;')}%`;
+    const like = `%${q.replace(/[%_\\]/g, '\\$&')}%`;
     const { rows } = await query(
       `SELECT DISTINCT u.id, u.email, p.full_name, u.country_code, u.status, u.kyc_status
          FROM users u JOIN user_profiles p ON p.user_id = u.id
