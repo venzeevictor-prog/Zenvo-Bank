@@ -142,3 +142,29 @@ html{scroll-behavior:smooth;scroll-padding-top:88px}.public-home{background:#fff
 .transfer-history h2{font-size:18px;margin:8px 0;color:#253653}
 .transfer-history p{font-size:10px;color:#8a95a8;margin:0 0 16px}
 @media(max-width:650px){.transfer-choice-grid{grid-template-columns:1fr;gap:9px}.transfer-choice{padding:14px}.transfer-workspace{padding:18px 14px;border-radius:14px}.transfer-workspace-head{display:block}.transfer-secure{display:inline-flex;margin-top:12px}.transfer-progress{gap:3px}.transfer-progress-step{gap:5px}.transfer-progress-step small{font-size:8px}.transfer-progress-step span{width:22px;height:22px;flex-basis:22px}.transfer-review>div{gap:10px;padding:12px}.transfer-screen-actions{gap:8px}.transfer-wizard .primary,.transfer-wizard .secondary{padding-left:12px;padding-right:12px}}
+
+
+/* User-selected appearance */
+:root[data-theme="dark"]{color-scheme:dark;--navy:#0b1428;--blue:#6f94ff;--ink:#e7ecf7;--muted:#a1aec4;--line:#29364d;--bg:#0e1728}
+:root[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
+:root[data-theme="dark"] .auth,:root[data-theme="dark"] .auth-panel,:root[data-theme="dark"] .main{background:#0e1728;color:var(--ink)}
+:root[data-theme="dark"] .topbar,:root[data-theme="dark"] .panel,:root[data-theme="dark"] .stat,:root[data-theme="dark"] .account-box,:root[data-theme="dark"] .auth-card,:root[data-theme="dark"] .form-panel{background:#172338;border-color:#2b3a53;color:var(--ink)}
+:root[data-theme="dark"] .form label,:root[data-theme="dark"] .panel-title,:root[data-theme="dark"] .panel-subtitle,:root[data-theme="dark"] .page-head h1,:root[data-theme="dark"] .metric strong,:root[data-theme="dark"] .account-box h3,:root[data-theme="dark"] .table td,:root[data-theme="dark"] .primary-cell{color:#e2e9f7}
+:root[data-theme="dark"] .form input,:root[data-theme="dark"] .form select,:root[data-theme="dark"] .form-panel input,:root[data-theme="dark"] .form-panel select,:root[data-theme="dark"] .form-panel textarea,:root[data-theme="dark"] .search-form input{background:#0e192b;border-color:#35445d;color:#e8eef9}
+:root[data-theme="dark"] .table th,:root[data-theme="dark"] .quick,:root[data-theme="dark"] .small-btn,:root[data-theme="dark"] .mode-tabs{background:#1d2b42;color:#dce5f5;border-color:#35445d}
+:root[data-theme="dark"] .table td,:root[data-theme="dark"] .metric,:root[data-theme="dark"] .profile-summary{border-color:#2a3951}
+:root[data-theme="dark"] .table th{color:#a6b4ca}
+:root[data-theme="dark"] .table td{color:#c3cee0}
+:root[data-theme="dark"] .quick:hover{background:#243550}
+:root[data-theme="dark"] .notice{background:#1d3152;color:#bfd0f3}
+:root[data-theme="dark"] .notice.warning{background:#3b3020;color:#f1d49a}
+:root[data-theme="dark"] .notice.success{background:#17392f;color:#a6e2c9}
+:root[data-theme="dark"] .environment{background:#342d1e;border-color:#5a4a2b;color:#f0d08b}
+:root[data-theme="dark"] .crumb,:root[data-theme="dark"] .page-head p,:root[data-theme="dark"] .panel-subtitle,:root[data-theme="dark"] .hint-small,:root[data-theme="dark"] .metric span,:root[data-theme="dark"] .sub-cell,:root[data-theme="dark"] .app-footer{color:#9aa9c1}
+:root[data-theme="dark"] .empty strong,:root[data-theme="dark"] .debit{color:#e0e8f6!important}
+:root[data-theme="dark"] .profile-large,:root[data-theme="dark"] .currency-chip,:root[data-theme="dark"] .stat-icon{background:#26395d;color:#b9ccff}
+:root[data-theme="dark"] .tag{background:#173b32;color:#9be0c4}
+:root[data-theme="dark"] .tag.pending,:root[data-theme="dark"] .tag.pending_approval{background:#40351f;color:#f0d18a}
+:root[data-theme="dark"] .tag.restricted,:root[data-theme="dark"] .tag.rejected,:root[data-theme="dark"] .tag.failed{background:#45272c;color:#ffb5bc}
+:root[data-theme="dark"] .account-box .account-balance{color:#e8eef9}
+:root[data-theme="dark"] .portal-switch{background:#1a2941;border-color:#35445d}
