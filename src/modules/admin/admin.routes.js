@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { query, withTx } from '../../database/pool.js';
 import { requirePermission, requireStaff } from '../../middleware/auth.js';
@@ -123,7 +123,7 @@ adminRouter.get('/customers', requirePermission('customers.read'),
 adminRouter.get('/customers/:id', requirePermission('customers.read'), async (req, res) => {
   if (!z.uuid().safeParse(req.params.id).success) throw notFound('Customer not found');
   const u = (await query(
-    `SELECT u.id, u.email, u.status, u.country_code, u.display_currency, u.kyc_status, u.email_verified_at, u.created_at, p.full_name
+    `SELECT u.id, u.email, u.status, u.country_code, u.display_currency, u.kyc_status, u.email_verified_at, u.created_at, p.full_name, p.profile_photo_updated_at
        FROM users u JOIN user_profiles p ON p.user_id = u.id WHERE u.id = $1`, [req.params.id])).rows[0];
   if (!u) throw notFound('Customer not found');
   const accts = (await query(`SELECT id, public_identifier, currency, status, is_test FROM customer_accounts WHERE user_id = $1 ORDER BY created_at`, [u.id])).rows;
@@ -132,6 +132,47 @@ adminRouter.get('/customers/:id', requirePermission('customers.read'), async (re
   await query(`INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, ip) VALUES ('staff',$1,'customer.viewed','user',$2,$3)`, [req.staff.id, u.id, req.ip]);
   res.json({ ...u, accounts });
 });
+
+// Customer profile photos are optional and uploaded by authorized staff.
+adminRouter.get('/customers/:id/profile-photo', requirePermission('customers.read'), async (req, res) => {
+  if (!z.uuid().safeParse(req.params.id).success) throw notFound('Customer not found');
+  const photo = (await query(
+    'SELECT profile_photo_data, profile_photo_mime FROM user_profiles WHERE user_id=$1',
+    [req.params.id])).rows[0];
+  if (!photo?.profile_photo_data) throw notFound('Customer profile photo not found');
+  res.set('Content-Type', photo.profile_photo_mime)
+    .set('Cache-Control', 'private, no-store')
+    .set('X-Content-Type-Options', 'nosniff')
+    .send(photo.profile_photo_data);
+});
+
+adminRouter.put('/customers/:id/profile-photo', requirePermission('customers.create'),
+  express.raw({ type: '*/*', limit: '3mb' }), async (req, res) => {
+    if (!z.uuid().safeParse(req.params.id).success) throw notFound('Customer not found');
+    if (!Buffer.isBuffer(req.body) || req.body.length < 1) throw badRequest('empty_photo', 'Choose a profile picture first');
+    const mime = String(req.get('content-type') || '').split(';')[0].toLowerCase();
+    const data = req.body;
+    const signatures = {
+      'image/jpeg': data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff,
+      'image/png': data.length >= 8 && data.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10])),
+      'image/webp': data.length >= 12 && data.subarray(0, 4).toString() === 'RIFF' && data.subarray(8, 12).toString() === 'WEBP'
+    };
+    if (!Object.hasOwn(signatures, mime) || !signatures[mime]) {
+      throw badRequest('invalid_profile_photo', 'Use a valid JPEG, PNG or WebP image');
+    }
+    await withTx(async client => {
+      const updated = await client.query(
+        'UPDATE user_profiles SET profile_photo_data=$2, profile_photo_mime=$3, profile_photo_updated_at=now() WHERE user_id=$1',
+        [req.params.id, data, mime]);
+      if (!updated.rowCount) throw notFound('Customer not found');
+      await audit(client, {
+        actorType: 'staff', actorId: req.staff.id, action: 'customer.profile_photo_updated',
+        entityType: 'user', entityId: req.params.id, ip: req.ip,
+        details: { mimeType: mime, sizeBytes: data.length }
+      });
+    });
+    res.json({ saved: true });
+  });
 
 // Customer transaction history for staff, with a separate auditable effective date.
 adminRouter.get('/customers/:id/transactions', requirePermission('ledger.read'), async (req, res) => {
