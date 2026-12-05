@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { config } from '../../config/index.js';
 import { validate } from '../../middleware/validate.js';
-import { clearSessionCookies, requireStaff, requireUser, setSessionCookies } from '../../middleware/auth.js';
+import { clearSessionCookies, requireStaff, requireUser, requireSupportUser, setSessionCookies } from '../../middleware/auth.js';
 import * as auth from './auth.service.js';
 import * as passwordReset from './password-reset.service.js';
 import * as loginOtp from './login-otp.service.js';
@@ -43,7 +43,7 @@ customerAuthRouter.post('/login/otp/verify', validate(z.object({
   setSessionCookies(res, 'customer', session.token, session.ttlMs);
   res.json({ user });
 });
-customerAuthRouter.post('/logout', requireUser, async (req, res) => {
+customerAuthRouter.post('/logout', requireSupportUser, async (req, res) => {
   await auth.logout(req.user.session_id);
   clearSessionCookies(res, 'customer');
   res.status(204).end();
