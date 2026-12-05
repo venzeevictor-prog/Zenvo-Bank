@@ -51,6 +51,7 @@ export function createApp() {
 
   const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
   app.get('/login', (_req, res) => res.sendFile(fileURLToPath(new URL('../public/login.html', import.meta.url))));
+  app.get('/staff/login', (_req, res) => res.sendFile(fileURLToPath(new URL('../public/staff-login.html', import.meta.url))));
   app.use(express.static(publicDir, { index: 'index.html', maxAge: config.isProd ? '1h' : 0 }));
 
   app.use(notFoundHandler);
