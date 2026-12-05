@@ -86,3 +86,7 @@ html{scroll-behavior:smooth;scroll-padding-top:88px}.public-home{background:#fff
 @media(max-width:850px){.support-layout{grid-template-columns:1fr}.support-list{max-height:280px}.support-chat{min-height:560px}.support-chat-body{max-height:420px}.support-message{max-width:92%}}
 
 .profile-photo{width:58px;height:58px;flex:0 0 58px;object-fit:cover;border-radius:50%;border:2px solid #e5ebfa;background:#f1f4fb}.profile-summary .profile-large{width:58px;height:58px;flex:0 0 58px;border-radius:50%}
+
+/* Destructive customer actions are visually distinct from normal navigation. */
+.danger-btn{color:#a52b36!important;border-color:rgba(165,43,54,.35)!important;background:rgba(165,43,54,.06)!important}
+.danger-btn:hover{background:rgba(165,43,54,.12)!important}
