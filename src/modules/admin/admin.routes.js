@@ -120,6 +120,31 @@ adminRouter.get('/customers', requirePermission('customers.read'),
     res.json({ customers: rows, limit, offset });
   });
 
+adminRouter.delete('/customers/:id', requirePermission('customers.delete'), async (req, res) => {
+  if (!z.uuid().safeParse(req.params.id).success) throw notFound('Customer not found');
+  await withTx(async client => {
+    const customer = (await client.query(
+      "SELECT id, status FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
+      [req.params.id]
+    )).rows[0];
+    if (!customer) throw notFound('Customer not found');
+    await client.query(
+      "UPDATE users SET deleted_at = now(), status = 'closed' WHERE id = $1",
+      [customer.id]
+    );
+    await client.query(
+      "UPDATE user_sessions SET revoked_at = now() WHERE user_id = $1 AND kind = 'customer' AND revoked_at IS NULL",
+      [customer.id]
+    );
+    await audit(client, {
+      actorType: 'staff', actorId: req.staff.id, action: 'customer.deleted',
+      entityType: 'user', entityId: customer.id, ip: req.ip,
+      details: { previous_status: customer.status, deletion_type: 'soft_delete' }
+    });
+  });
+  res.json({ deleted: true, customerId: req.params.id });
+});
+
 adminRouter.get('/customers/:id', requirePermission('customers.read'), async (req, res) => {
   if (!z.uuid().safeParse(req.params.id).success) throw notFound('Customer not found');
   const u = (await query(
