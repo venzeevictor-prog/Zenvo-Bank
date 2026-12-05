@@ -2,14 +2,15 @@ import { Router } from 'express';
 import express from 'express';
 import { z } from 'zod';
 import { query, withTx } from '../../database/pool.js';
-import { requireUser, requireStaff, requirePermission } from '../../middleware/auth.js';
+import { requireUser, requireSupportUser, requireStaff, requirePermission } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { badRequest, forbidden, notFound, unprocessable } from '../../utils/errors.js';
 import { audit, notify } from '../../services/audit.js';
 
 export const customerSupportRouter = Router();
 export const staffSupportRouter = Router();
-customerSupportRouter.use(requireUser);
+customerSupportRouter.use(requireSupportUser);
+customerSupportRouter.get('/support/session', (req,res) => res.json({ id:req.user.id, email:req.user.email, status:req.user.status, supportOnly:Boolean(req.user.supportOnly) }));
 staffSupportRouter.use(requireStaff, requirePermission('support.respond'));
 
 const page = z.object({ limit:z.coerce.number().int().min(1).max(100).default(30), offset:z.coerce.number().int().min(0).default(0) });
