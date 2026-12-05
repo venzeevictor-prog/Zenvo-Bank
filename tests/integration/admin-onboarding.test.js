@@ -41,6 +41,39 @@ test('authorized admin provisions customer and active bank account; first login 
   assert.equal(extra.body.account.currency, 'USD');
 });
 
+test('authorized staff can upload and view a customer profile picture; upload is audited', async () => {
+  const admin = await createStaff(srv.base, ['operations_admin']);
+  const created = await admin.client.post('/api/v1/admin/customers', {
+    email: `${uid()}@photo.zenvobank.local`, fullName: 'Profile Photo Customer',
+    countryCode: 'NG', initialPassword: PASSWORD
+  });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+
+  const png = Buffer.from([137,80,78,71,13,10,26,10,0]);
+  const cookie = Object.entries(admin.client.jar).map(([k,v]) => `${k}=${v}`).join('; ');
+  const csrf = admin.client.jar.zb_staff_csrf;
+  const uploaded = await fetch(srv.base + '/api/v1/admin/customers/' + created.body.user.id + '/profile-photo', {
+    method: 'PUT',
+    headers: { cookie, 'x-csrf-token': csrf, 'content-type': 'image/png' },
+    body: png
+  });
+  assert.equal(uploaded.status, 200, await uploaded.text());
+
+  const viewed = await fetch(srv.base + '/api/v1/admin/customers/' + created.body.user.id + '/profile-photo', {
+    headers: { cookie }
+  });
+  assert.equal(viewed.status, 200);
+  assert.equal(viewed.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(await viewed.arrayBuffer()), png);
+
+  const profile = await admin.client.get('/api/v1/admin/customers/' + created.body.user.id);
+  assert.ok(profile.body.profile_photo_updated_at);
+  const audit = (await query(
+    "SELECT 1 FROM audit_logs WHERE action='customer.profile_photo_updated' AND entity_id=$1",
+    [created.body.user.id])).rowCount;
+  assert.equal(audit, 1);
+});
+
 test('only Super Admin can create staff administrators, and cannot assign another super_admin', async () => {
   const operations = await createStaff(srv.base, ['operations_admin']);
   const denied = await operations.client.post('/api/v1/admin/staff', {
