@@ -319,3 +319,54 @@ button,input,select,textarea{max-width:100%}
 .support-empty{padding:30px 16px;text-align:center;color:var(--muted,#8490a4)}
 @media(max-width:760px){.support-layout{grid-template-columns:minmax(0,1fr);gap:12px}.support-panel{border-radius:16px}.support-chat{min-height:65vh}.support-chat-body{min-height:38vh;max-height:54vh;padding:16px 12px}.support-message{max-width:88%}.support-panel-head{padding:15px}.support-compose{padding:11px}.support-compose-actions{align-items:flex-end}.support-tools{gap:5px}.support-tools button{padding:8px;font-size:10px}}
 @media(max-width:380px){.support-compose-actions{flex-direction:column;align-items:stretch}.support-compose-actions .primary{width:100%}.support-tools{justify-content:space-between}}
+
+/* Modern real-time support messenger */
+.support-layout{grid-template-columns:minmax(245px,.72fr) minmax(0,1.8fr);gap:20px;align-items:stretch}
+.support-panel{border:1px solid #e6ebf4;border-radius:20px;box-shadow:0 12px 36px rgba(20,39,77,.055)}
+.support-panel-head{padding:20px 22px}
+.support-chat{min-height:680px;height:min(78vh,820px);background:#fff}
+.support-chat .support-panel-head{min-height:82px}
+.support-chat .support-panel-head>div:first-child{min-width:0}
+.support-chat .support-panel-head h2{font-size:15px;letter-spacing:-.25px;overflow-wrap:anywhere}
+.support-live-state{display:inline-flex;align-items:center;gap:7px;color:#8792a6;font-size:10px;font-weight:750;white-space:nowrap}
+.support-live-state:before{content:"";width:7px;height:7px;border-radius:50%;background:#aab3c3}
+.support-live-state.is-live{color:#16845c}
+.support-live-state.is-live:before{background:#20b77b;box-shadow:0 0 0 4px #e2f7ed}
+.support-chat-body{flex:1;min-height:300px;max-height:none;padding:26px clamp(16px,3vw,34px);background:radial-gradient(ellipse at 50% 0,#f8faff 0,transparent 65%),#f7f9fd;scroll-behavior:smooth}
+.support-message{max-width:min(76%,560px);padding:13px 16px;margin-bottom:12px;border-radius:17px 17px 17px 5px;background:#fff;border:1px solid #e8edf5;box-shadow:0 4px 14px rgba(22,39,73,.045)}
+.support-message.mine{border-radius:17px 17px 5px 17px;background:linear-gradient(145deg,#3265df,#2857cb);border-color:#3265df;color:#fff}
+.support-message.mine p{color:#fff}
+.support-message small{color:#8c97aa;font-size:10px}
+.support-message.mine small{color:#d8e3ff}
+.support-message img{max-height:340px;border-radius:12px}
+.support-message audio{display:block;max-width:100%;margin-top:8px}
+.support-compose{padding:16px 18px 18px;border-top:1px solid #edf0f6;background:#fff}
+.support-compose textarea{min-height:54px;max-height:150px;resize:vertical;border:1px solid #e1e7f1;border-radius:15px;padding:15px 16px;font-size:13px;line-height:1.55;background:#fafbfe;transition:border-color .15s,box-shadow .15s}
+.support-compose textarea:focus{outline:0;border-color:#8ba8f5;box-shadow:0 0 0 4px #edf2ff;background:#fff}
+.support-compose-actions{margin-top:11px}
+.support-tools button{border-radius:11px;padding:10px 13px;background:#f8faff;border-color:#e7ebf3}
+.support-compose-actions .primary{min-height:42px;padding:0 20px;border-radius:12px;box-shadow:0 5px 14px rgba(50,101,223,.2)}
+.support-typing{min-height:18px;padding:0 24px;color:#8490a5;font-size:10px;background:#f7f9fd}
+.support-ticket{padding:18px 20px;transition:background .15s ease}
+.support-ticket strong{font-size:13px}
+.support-ticket.selected{background:#f0f4ff;box-shadow:inset 3px 0 #3265df}
+.support-new{padding:20px}
+@media(max-width:850px){
+ .support-layout{grid-template-columns:minmax(0,1fr);gap:14px}
+ .support-panel{border-radius:16px}
+ .support-list{max-height:250px}
+ .support-chat{height:calc(100dvh - 245px);min-height:500px;max-height:720px}
+ .support-chat-body{min-height:220px;padding:18px 14px}
+ .support-message{max-width:88%}
+ .support-chat .support-panel-head{padding:15px}
+ .support-compose{padding:12px}
+ .support-compose textarea{min-height:50px}
+ .support-tools{flex-wrap:wrap}
+}
+@media(max-width:420px){
+ .support-chat{height:calc(100dvh - 220px)}
+ .support-chat .support-panel-head h2{font-size:13px}
+ .support-chat .support-panel-head .support-controls{gap:5px}
+ .support-live-state{font-size:9px}
+ .support-compose-actions .primary{padding:0 14px}
+}
