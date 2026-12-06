@@ -13,6 +13,7 @@ export const config = {
   port: Number(env.PORT || 3000),
   logLevel: env.LOG_LEVEL || (nodeEnv === 'test' ? 'silent' : 'info'),
   databaseUrl: env.DATABASE_URL,
+  jwtSecret: env.JWT_SECRET || env.SESSION_JWT_SECRET || env.DATABASE_URL,
   dbSsl: env.DATABASE_SSL === 'true'
     ? { rejectUnauthorized: env.DATABASE_SSL_REJECT_UNAUTHORIZED !== 'false', ...(databaseCaCert ? { ca: databaseCaCert } : {}) }
     : false,
