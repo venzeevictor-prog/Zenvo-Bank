@@ -115,7 +115,10 @@ async function ownTransaction(req) {
     `SELECT t.*, COALESCE(t.effective_at, t.created_at) AS display_date, c.decimals, fa.user_id AS from_user, ta.user_id AS to_user,
             fa.public_identifier AS from_ident, ta.public_identifier AS to_ident,
             (SELECT full_name FROM user_profiles WHERE user_id = fa.user_id) AS from_name,
-            (SELECT full_name FROM user_profiles WHERE user_id = ta.user_id) AS to_name
+            (SELECT full_name FROM user_profiles WHERE user_id = ta.user_id) AS to_name,
+            (SELECT beneficiary_name FROM international_transfer_requests ir WHERE ir.financial_transaction_id=t.id) AS international_beneficiary_name,
+            (SELECT beneficiary_iban FROM international_transfer_requests ir WHERE ir.financial_transaction_id=t.id) AS international_beneficiary_iban,
+            (SELECT bank_name FROM international_transfer_requests ir WHERE ir.financial_transaction_id=t.id) AS international_bank_name
        FROM financial_transactions t
        JOIN currencies c ON c.code = t.currency
        LEFT JOIN customer_accounts fa ON fa.id = t.from_account_id
@@ -126,13 +129,21 @@ async function ownTransaction(req) {
 }
 function shape(t, userId) {
   const outgoing = t.from_user === userId;
-  const cp = outgoing ? { name: t.to_name, ident: t.to_ident } : { name: t.from_name, ident: t.from_ident };
+  const cp = outgoing
+    ? (t.international_beneficiary_name
+      ? { name: t.international_beneficiary_name, ident: t.international_beneficiary_iban, bank: t.international_bank_name }
+      : { name: t.to_name, ident: t.to_ident })
+    : { name: t.from_name, ident: t.from_ident };
   return {
     reference: t.reference, type: t.type, status: t.status,
     direction: outgoing ? 'debit' : 'credit',
     amount: formatDb(t.amount, t.decimals), currency: t.currency, fee: formatDb('0', t.decimals),
     description: t.description, created_at: t.display_date,
-    counterparty: cp.name ? { name: maskName(cp.name), account: cp.ident.slice(0, 4) + '****' + cp.ident.slice(-3) } : { name: 'ZenvoBank' },
+    counterparty: cp.name ? {
+      name: maskName(cp.name),
+      account: cp.ident ? (cp.ident.startsWith('ZB') ? cp.ident.slice(0, 4) + '****' + cp.ident.slice(-3) : cp.ident.slice(0, 4) + '••••' + cp.ident.slice(-4)) : undefined,
+      bank: cp.bank
+    } : { name: 'ZenvoBank' },
   };
 }
 customerRouter.get('/transactions/:reference', async (req, res) => {
