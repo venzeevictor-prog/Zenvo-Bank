@@ -80,3 +80,14 @@ test('customer transactions open receipts with PNG download and native image sha
   assert.match(appJs, /navigator\.share\(\{files:\[file\]/);
   assert.match(appJs, /a\.download='ZenvoBank-receipt-/);
 });
+
+test('customer transactions open receipts with PNG download and native image sharing', () => {
+  assert.match(appJs, /data-transaction-reference=/);
+  assert.match(appJs, /openTransactionReceipt\(txRow\.dataset\.transactionReference\)/);
+  assert.match(appJs, /\/transactions\/'.*\/receipt/);
+  assert.match(appJs, /data-receipt-download/);
+  assert.match(appJs, /data-receipt-share/);
+  assert.match(appJs, /canvas\.toDataURL\('image\/png'\)/);
+  assert.match(appJs, /navigator\.share\(\{files:\[file\]/);
+  assert.match(appJs, /a\.download='ZenvoBank-receipt-/);
+});
