@@ -373,7 +373,7 @@ if(b.hasAttribute('data-transfer-next')||b.hasAttribute('data-transfer-back')){
  return;
 }
 if(b.hasAttribute('data-retry-customer-directory')){await loadCustomerDirectory($('#customer-search')?.elements.q?.value?.trim()||'');return}
-if(b.matches('[data-support-open]')){await openSupport(b.dataset.supportOpen);return}if(b.hasAttribute('data-support-list-toggle')){const page=b.closest('.support-opay-page'),drawer=$('#support-drawer');if(page&&drawer){page.classList.toggle('drawer-open');drawer.classList.toggle('is-open')}return}if(b.hasAttribute('data-support-list-close')){const page=b.closest('.support-opay-page'),drawer=$('#support-drawer');page?.classList.remove('drawer-open');drawer?.classList.remove('is-open');return}
+if(b.matches('[data-support-open]')){await openSupport(b.dataset.supportOpen);return}if(b.hasAttribute('data-support-back')){S.supportId=null;S.supportMessages=[];await view(S.mode==='staff'?'staff-support':'support');return}if(b.hasAttribute('data-support-list-toggle')){const page=b.closest('.support-opay-page'),drawer=$('#support-drawer');if(page&&drawer){page.classList.toggle('drawer-open');drawer.classList.toggle('is-open')}return}if(b.hasAttribute('data-support-list-close')){const page=b.closest('.support-opay-page'),drawer=$('#support-drawer');page?.classList.remove('drawer-open');drawer?.classList.remove('is-open');return}
 if(b.hasAttribute('data-support-refresh')||b.hasAttribute('data-support-queue-refresh')){await view(S.mode==='staff'?'staff-support':'support');return}
 if(b.hasAttribute('data-support-file')){$('#support-file')?.click();return}
 if(b.hasAttribute('data-support-record')){await startSupportRecording(b);return}
