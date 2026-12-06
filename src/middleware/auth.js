@@ -31,7 +31,7 @@ export function newSessionJwt(kind, ownerId, ttlHours) {
   return input + '.' + signature;
 }
 
-function verifySessionJwt(token, expectedKind) {
+export function verifySessionJwt(token, expectedKind) {
   if (typeof token !== 'string') throw unauthorized();
   const parts = token.split('.');
   if (parts.length !== 3) throw unauthorized('Invalid session token');
