@@ -6,6 +6,7 @@ import { requireUser, requireSupportUser, requireStaff, requirePermission } from
 import { validate } from '../../middleware/validate.js';
 import { badRequest, forbidden, notFound, unprocessable } from '../../utils/errors.js';
 import { audit, notify } from '../../services/audit.js';
+import { broadcastSupportMessage } from './support.realtime.js';
 
 export const customerSupportRouter = Router();
 export const staffSupportRouter = Router();
@@ -79,7 +80,8 @@ customerSupportRouter.post('/support/conversations/:id/messages',validate(z.obje
     await audit(client,{actorType:'customer',actorId:req.user.id,action:'support.message_sent',entityType:'support_conversation',entityId:c.id,ip:req.ip});
     return out;
   });
-  res.status(201).json({message:safeMessage(m, false)});
+  const message=safeMessage(m,false);broadcastSupportMessage(c.id,message);
+  res.status(201).json({message});
 });
 
 staffSupportRouter.get('/support/staff',async(_req,res)=>{
@@ -115,7 +117,8 @@ staffSupportRouter.post('/support/conversations/:id/messages',validate(z.object(
     await audit(client,{actorType:'staff',actorId:req.staff.id,action:'support.message_sent',entityType:'support_conversation',entityId:c.id,ip:req.ip});
     return out;
   });
-  res.status(201).json({message:safeMessage(m,true)});
+  const message=safeMessage(m,true);broadcastSupportMessage(c.id,message);
+  res.status(201).json({message});
 });
 staffSupportRouter.patch('/support/conversations/:id',validate(z.object({status:z.enum(['open','pending','resolved','closed']).optional(),priority:z.enum(['low','normal','high','urgent']).optional(),assignedStaffId:z.union([z.string().uuid(),z.null()]).optional()})),async(req,res)=>{
   if(!id.safeParse(req.params.id).success) throw notFound('Support conversation not found');
@@ -158,7 +161,8 @@ async function attachment(req,res,next) {
         if(isStaff) await client.query(`INSERT INTO notifications(user_id,type,title,body) VALUES($1,'support','Support sent an attachment',$2)`,[c.user_id,'A support agent sent an attachment in '+c.subject]);
         return out;
       });
-      res.status(201).json({message:safeMessage(m,isStaff)});
+      const message=safeMessage(m,isStaff);broadcastSupportMessage(conversationId,message);
+      res.status(201).json({message});
     } catch(e){next(e)}
   });
 }
