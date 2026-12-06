@@ -270,7 +270,8 @@ $('#forgot-password').addEventListener('submit',async e=>{e.preventDefault();let
 $('#reset-password').addEventListener('submit',async e=>{e.preventDefault();let f=e.currentTarget,b=$('button[type=submit]',f);busy(b,true,'Updating…');try{await api('/auth/password/reset',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(f)))});toast('Password updated. Sign in with your new password.','success');f.reset();authScreen('login')}catch(err){toast(err.message,'error')}finally{busy(b,false)}});
 $('#auth-switch').classList.add('hidden');$$('.mode').forEach(b=>b.addEventListener('click',()=>mode(b.dataset.mode)));
 document.addEventListener('click',e=>{const transaction=e.target.closest('[data-transaction-receipt]');if(transaction){openTransactionReceipt(transaction.dataset.transactionReceipt);return}let n=e.target.closest('[data-view]');if(n){view(n.dataset.view);$('#sidebar').classList.remove('open')}let g=e.target.closest('[data-go]');if(g)view(g.dataset.go);let a=e.target.closest('[data-account]');if(a){S.selectedAccount=a.dataset.account;view('activity')}});
-$('#view').addEventListener('keydown',e=>{const row=e.target.closest('[data-transaction-receipt]');if(row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openTransactionReceipt(row.dataset.transactionReceipt)}});\n$('#view').addEventListener('click',async e=>{let b=e.target.closest('button');if(!b)return;try{
+$('#view').addEventListener('keydown',e=>{const row=e.target.closest('[data-transaction-receipt]');if(row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openTransactionReceipt(row.dataset.transactionReceipt)}});
+$('#view').addEventListener('click',async e=>{let b=e.target.closest('button');if(!b)return;try{
 if(b.hasAttribute('data-transfer-mode')){
  const mode=b.dataset.transferMode;
  $$('[data-transfer-panel]').forEach(p=>p.classList.toggle('hidden',p.dataset.transferPanel!==mode));
