@@ -115,6 +115,40 @@ adminRouter.get('/international-transfers', requirePermission('ledger.read'), as
   res.json({requests:rows});
 });
 
+adminRouter.post('/transactions/:reference/approve', requirePermission('ledger.read'), async(req,res)=>{
+  const result=await withTx(async client=>{
+    const tx=(await client.query('SELECT id,reference,status,user_id FROM financial_transactions WHERE reference=$1 FOR UPDATE',[req.params.reference])).rows[0];
+    if(!tx)throw notFound('Pending transaction not found');
+    if(tx.status!=='pending')throw conflict('transaction_not_pending','Only pending transactions can be approved');
+    const transfer=(await client.query('SELECT id,status FROM international_transfer_requests WHERE financial_transaction_id=$1 FOR UPDATE',[tx.id])).rows[0];
+    if(!transfer)throw conflict('approval_not_supported','This pending transaction has no supported approval workflow');
+    if(transfer.status!=='pending')throw conflict('transfer_not_pending','Only pending transfers can be approved');
+    await client.query("UPDATE international_transfer_requests SET status='processing',updated_at=now() WHERE id=$1",[transfer.id]);
+    await client.query("UPDATE financial_transactions SET status='processing',updated_at=now() WHERE id=$1",[tx.id]);
+    await notify(client,tx.user_id,'transfer','International transfer approved','Your international transfer has been approved for processing. The debit remains reserved while processing continues.');
+    await audit(client,{actorType:'staff',actorId:req.staff.id,action:'transaction.pending_approved',entityType:'financial_transaction',entityId:tx.id,ip:req.ip,details:{reference:tx.reference,request_id:transfer.id,next_status:'processing'}});
+    return {reference:tx.reference,status:'processing'};
+  });
+  res.json({transaction:result});
+});
+
+adminRouter.post('/international-transfers/:id/approve', requirePermission('ledger.read'), async(req,res)=>{
+  if(!z.uuid().safeParse(req.params.id).success)throw notFound('International transfer not found');
+  const result=await withTx(async client=>{
+    const transfer=(await client.query('SELECT * FROM international_transfer_requests WHERE id=$1 FOR UPDATE',[req.params.id])).rows[0];
+    if(!transfer)throw notFound('International transfer not found');
+    if(transfer.status!=='pending')throw conflict('transfer_not_pending','Only pending transfers can be approved');
+    const tx=(await client.query('SELECT id,reference,status,user_id FROM financial_transactions WHERE id=$1 FOR UPDATE',[transfer.financial_transaction_id])).rows[0];
+    if(!tx||tx.status!=='pending')throw conflict('transaction_not_pending','The related debit is not pending');
+    await client.query("UPDATE international_transfer_requests SET status='processing',updated_at=now() WHERE id=$1",[transfer.id]);
+    await client.query("UPDATE financial_transactions SET status='processing',updated_at=now() WHERE id=$1",[tx.id]);
+    await notify(client,tx.user_id,'transfer','International transfer approved','Your international transfer has been approved for processing. The debit remains reserved while processing continues.');
+    await audit(client,{actorType:'staff',actorId:req.staff.id,action:'transaction.pending_approved',entityType:'financial_transaction',entityId:tx.id,ip:req.ip,details:{reference:tx.reference,request_id:transfer.id,next_status:'processing'}});
+    return {reference:tx.reference,status:'processing'};
+  });
+  res.json({transaction:result});
+});
+
 adminRouter.post('/international-transfers/:id/reject', requirePermission('ledger.read'), validate(z.object({reason:z.string().trim().min(10).max(500)})), async(req,res)=>{
   if(!z.uuid().safeParse(req.params.id).success)throw notFound('International transfer not found');
   const result=await withTx(async client=>{
