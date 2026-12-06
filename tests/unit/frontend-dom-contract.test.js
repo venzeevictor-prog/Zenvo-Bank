@@ -58,3 +58,14 @@ test('staff login page preserves staff mode during session restoration', () => {
   assert.match(restore, /if\(staffPage\)\{[\s\S]*?api\('\/admin\/auth\/me'\)[\s\S]*?authScreen\('login'\);return;/);
   assert.doesNotMatch(restore.slice(0, restore.indexOf("if(staffPage)")), /api\('\/session'\)/);
 });
+
+
+test('customer transaction rows open owned receipts with PNG download and image sharing', () => {
+  assert.match(appJs, /data-transaction-receipt=/);
+  assert.match(appJs, /api\('\/transactions\/'.*\/receipt/);
+  assert.match(appJs, /function receiptImageBlob\(r\)/);
+  assert.match(appJs, /canvas\.toBlob/);
+  assert.match(appJs, /data-receipt-download/);
+  assert.match(appJs, /navigator\.share\(\{files:\[file\]/);
+  assert.match(appJs, /data-receipt-close/);
+});
