@@ -49,3 +49,12 @@ test('international transfer screen exposes four guided stages, optional SWIFT, 
   assert.match(appJs, /data-transfer-step="4"[\s\S]*?Submit transfer/);
   assert.doesNotMatch(appJs, /International settlement is not connected yet/i);
 });
+
+
+test('staff login page preserves staff mode during session restoration', () => {
+  const restore = appJs.slice(appJs.indexOf('async function restoreSession(){'), appJs.indexOf("\\n$$('[data-auth]')"));
+  assert.match(restore, /const staffPage=location\.pathname\.startsWith\('\/staff\/'\)/);
+  assert.match(restore, /S\.mode=staffPage\?'staff':'customer'/);
+  assert.match(restore, /if\(staffPage\)\{[\s\S]*?api\('\/admin\/auth\/me'\)[\s\S]*?authScreen\('login'\);return;/);
+  assert.doesNotMatch(restore.slice(0, restore.indexOf("if(staffPage)")), /api\('\/session'\)/);
+});
