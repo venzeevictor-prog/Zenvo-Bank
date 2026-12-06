@@ -204,17 +204,55 @@ async function sendVoiceNote(blob){
  const file=new File([blob],'voice-note.'+ext,{type:blob.type||'audio/webm'});
  await uploadSupportAttachment(file);
 }
+function recordVoiceNoteWithFilePicker(){
+ const picker=document.createElement('input');
+ picker.type='file';picker.accept='audio/*';picker.setAttribute('capture','microphone');
+ picker.addEventListener('change',async()=>{
+  const file=picker.files?.[0];if(!file)return;
+  if(!file.type.startsWith('audio/')){toast('Choose an audio recording.','error');return}
+  await uploadSupportAttachment(file);
+ },{once:true});
+ picker.click();
+}
 async function startSupportRecording(button){
  if(S.recorder&&S.recorder.state==='recording'){S.recorder.stop();return}
- if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported by this browser. You can attach an audio file instead.','error');return}
+ const state=$('#support-record-state');
+ const fallback=message=>{if(state)state.textContent=message+' Use your phone’s audio recorder to attach a voice note.';toast(message+' You can record and attach audio using the file picker.','warning');recordVoiceNoteWithFilePicker()};
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){
+  fallback('Live microphone recording is blocked because this page is not in a secure browser context.');
+  return;
+ }
+ if(!window.MediaRecorder){fallback('Live microphone recording is not supported by this browser.');return}
+ let stream=null;
  try{
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  const mime=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(x=>MediaRecorder.isTypeSupported?.(x))||'';
-  const recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);S.recorder=recorder;S.recordStream=stream;S.voiceChunks=[];
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const supported=['audio/mp4','audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/webm'].filter(x=>MediaRecorder.isTypeSupported?.(x));
+  const mime=supported[0]||'';
+  const recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+  S.recorder=recorder;S.recordStream=stream;S.voiceChunks=[];
   recorder.ondataavailable=e=>{if(e.data?.size)S.voiceChunks.push(e.data)};
-  recorder.onstop=async()=>{const blob=new Blob(S.voiceChunks,{type:recorder.mimeType||'audio/webm'});stream.getTracks().forEach(t=>t.stop());S.recorder=null;S.recordStream=null;const state=$('#support-record-state');if(state)state.textContent='Uploading voice note…';await sendVoiceNote(blob).catch(e=>toast(e.message,'error'))};
-  recorder.start();if(button)button.textContent='■ Stop recording';const state=$('#support-record-state');if(state)state.textContent='Recording… tap stop to send';
- }catch(e){toast('Microphone access was denied or unavailable.','error')}
+  recorder.onerror=()=>{stream?.getTracks().forEach(t=>t.stop());S.recorder=null;S.recordStream=null;if(state)state.textContent='Recording failed.';toast('The browser could not record audio. Attach an audio file instead.','error')};
+  recorder.onstop=async()=>{
+   const blob=new Blob(S.voiceChunks,{type:recorder.mimeType||'audio/mp4'});
+   stream?.getTracks().forEach(t=>t.stop());S.recorder=null;S.recordStream=null;
+   if(!blob.size){if(state)state.textContent='No audio was recorded.';return}
+   if(state)state.textContent='Uploading voice note…';
+   await sendVoiceNote(blob).catch(e=>toast(e.message,'error'));
+  };
+  recorder.start();if(button)button.textContent='■ Stop recording';if(state)state.textContent='Recording… tap stop to send';
+ }catch(e){
+  stream?.getTracks().forEach(t=>t.stop());S.recorder=null;S.recordStream=null;
+  const name=e?.name||'';
+  if(name==='SecurityError'||name==='NotAllowedError'||!window.isSecureContext){
+   fallback('Safari blocked microphone access. Check this site’s microphone permission and HTTPS connection.');
+  }else if(name==='NotFoundError'||name==='DevicesNotFoundError'){
+   toast('No microphone was found. Check your device microphone or attach an audio file.','error');
+  }else if(name==='NotReadableError'||name==='TrackStartError'){
+   toast('The microphone is busy or unavailable. Close other apps using it and try again.','error');
+  }else{
+   toast('Could not start voice recording ('+(name||'browser error')+'). Attach an audio file instead.','error');
+  }
+ }
 }
 
 function appendSupportMessage(message){
