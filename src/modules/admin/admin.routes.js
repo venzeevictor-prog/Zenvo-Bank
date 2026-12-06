@@ -319,7 +319,7 @@ adminRouter.get('/customers/:id/transactions', requirePermission('ledger.read'),
   res.json({ transactions: rows });
 });
 
-adminRouter.put('/customers/:id/transactions/:reference/effective-date', requirePermission('transactions.date_edit'),
+adminRouter.put('/customers/:id/transactions/:reference/effective-date', (req,_res,next)=>{const superAdmin=req.staff?.roleCodes?.has?.('super_admin');if(!superAdmin&&!req.staff?.permissions?.has?.('transactions.date_edit'))throw forbidden('Missing permission: transactions.date_edit');next();},
   validate(z.object({
     effectiveAt: z.string().datetime({ offset: true }),
     reason: z.string().trim().min(10).max(500)
