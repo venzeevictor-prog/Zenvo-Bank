@@ -117,12 +117,13 @@ adminRouter.get('/international-transfers', requirePermission('ledger.read'), as
 
 adminRouter.post('/transactions/:reference/approve', requirePermission('ledger.read'), async(req,res)=>{
   const result=await withTx(async client=>{
-    const tx=(await client.query('SELECT id,reference,status,user_id FROM financial_transactions WHERE reference=$1 FOR UPDATE',[req.params.reference])).rows[0];
-    if(!tx)throw notFound('Pending transaction not found');
-    if(tx.status!=='pending')throw conflict('transaction_not_pending','Only pending transactions can be approved');
-    const transfer=(await client.query('SELECT id,status FROM international_transfer_requests WHERE financial_transaction_id=$1 FOR UPDATE',[tx.id])).rows[0];
+    const referenceRow=(await client.query('SELECT id FROM financial_transactions WHERE reference=$1',[req.params.reference])).rows[0];
+    if(!referenceRow)throw notFound('Pending transaction not found');
+    const transfer=(await client.query('SELECT id,status FROM international_transfer_requests WHERE financial_transaction_id=$1 FOR UPDATE',[referenceRow.id])).rows[0];
     if(!transfer)throw conflict('approval_not_supported','This pending transaction has no supported approval workflow');
     if(transfer.status!=='pending')throw conflict('transfer_not_pending','Only pending transfers can be approved');
+    const tx=(await client.query('SELECT id,reference,status,user_id FROM financial_transactions WHERE id=$1 FOR UPDATE',[referenceRow.id])).rows[0];
+    if(!tx||tx.status!=='pending')throw conflict('transaction_not_pending','Only pending transactions can be approved');
     await client.query("UPDATE international_transfer_requests SET status='processing',updated_at=now() WHERE id=$1",[transfer.id]);
     await client.query("UPDATE financial_transactions SET status='processing',updated_at=now() WHERE id=$1",[tx.id]);
     await notify(client,tx.user_id,'transfer','International transfer approved','Your international transfer has been approved for processing. The debit remains reserved while processing continues.');
