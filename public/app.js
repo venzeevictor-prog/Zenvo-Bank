@@ -267,10 +267,27 @@ $('#view').addEventListener('click',async e=>{const saveDate=e.target.closest('[
 $('#view').addEventListener('change',async e=>{if(e.target.id==='theme-preference'){localStorage.setItem('zenvobank-theme',e.target.value);applyTheme(e.target.value);toast('Theme preference saved.','success')}if(e.target.id==='support-file'){const file=e.target.files?.[0];if(file)await uploadSupportAttachment(file);e.target.value=''}if(e.target.id==='support-filter'){S.supportStatus=e.target.value;S.supportId=null;await view('staff-support')}if(e.target.id==='support-search'){S.supportQuery=e.target.value.trim();await view('staff-support')}});
 $('#logout').addEventListener('click',async()=>{try{await api(S.mode==='staff'?'/admin/auth/logout':'/auth/logout',{method:'POST',body:JSON.stringify({})})}catch{}S.user=null;S.staff=null;S.suspendedSupportOnly=false;S.staffMfaChallenge=null;S.accounts=[];S.tx=[];authScreen('login')});
 $('#menu').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));$('#profile').addEventListener('click',()=>view(S.mode==='staff'?'staff-overview':'settings'));$('#year').textContent=new Date().getFullYear();async function restoreSession(){
+  const staffPage=location.pathname.startsWith('/staff/');
+  S.mode=staffPage?'staff':'customer';
   const resetToken=new URLSearchParams(location.search).get('resetToken');
-  if(resetToken){$('#reset-password [name=token]').value=resetToken;authScreen('reset');return}
+  if(resetToken&&!staffPage){$('#reset-password [name=token]').value=resetToken;authScreen('reset');return}
+  if(staffPage){
+    try{
+      S.staff=await api('/admin/auth/me');
+      shell(true);
+      await view('staff-overview');
+      return;
+    }catch(error){
+      if(error.status&&![401,403].includes(error.status)){
+        authScreen('login');toast(error.message,'error');return;
+      }
+      S.staff=null;
+      S.mode='staff';
+      authScreen('login');
+      return;
+    }
+  }
   try{
-    S.mode='customer';
     const user=await api('/session');
     S.user=user;
     if(user.must_change_password){finishCustomerLogin(user);return}
@@ -278,26 +295,17 @@ $('#menu').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));
     await view('overview');
     return;
   }catch(customerError){
-    if(customerError.status && ![401,403].includes(customerError.status)){
+    if(customerError.status&&![401,403].includes(customerError.status)){
       authScreen('login');toast(customerError.message,'error');return;
     }
   }
   try{
-    S.mode='customer';
     const supportSession=await api('/support/session');
-    if(supportSession.status==='suspended'&&supportSession.supportOnly){S.user=supportSession;S.suspendedSupportOnly=true;S.supportId=null;shell(false);await view('support');return;}
-  }catch{}
-  try{
-    S.mode='staff';
-    S.staff=await api('/admin/auth/me');
-    shell(true);
-    await view('staff-overview');
-    return;
-  }catch(staffError){
-    if(staffError.status && ![401,403].includes(staffError.status)){
-      authScreen('login');toast(staffError.message,'error');return;
+    if(supportSession.status==='suspended'&&supportSession.supportOnly){
+      S.user=supportSession;S.suspendedSupportOnly=true;S.supportId=null;
+      shell(false);await view('support');return;
     }
-  }
+  }catch{}
   S.mode='customer';
   authScreen('login');
 }
