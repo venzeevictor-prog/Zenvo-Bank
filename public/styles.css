@@ -370,3 +370,52 @@ button,input,select,textarea{max-width:100%}
  .support-live-state{font-size:9px}
  .support-compose-actions .primary{padding:0 14px}
 }
+
+
+/* OPay-inspired customer support: one focused screen at a time */
+.support-opay-page{max-width:900px;margin:0 auto}
+.support-inbox{max-width:760px;margin:0 auto;border-radius:20px;box-shadow:0 12px 38px rgba(24,48,89,.07)}
+.support-inbox-top{display:flex;align-items:center;gap:15px;padding:24px;border-bottom:1px solid #edf0f5;background:linear-gradient(120deg,#f5f8ff,#fff)}
+.support-brand-mark,.support-agent-avatar{width:48px;height:48px;display:grid;place-items:center;flex:0 0 48px;border-radius:16px;background:#3265df;color:#fff;font-size:23px;font-weight:850;box-shadow:0 7px 18px #3265df30}
+.support-inbox-top h2{font-size:20px;margin:0 0 6px;color:#1b2a49}
+.support-inbox-top p{margin:0;color:#8994a8;font-size:11px}
+.support-inbox-actions{display:flex;justify-content:space-between;align-items:center;padding:17px 22px 8px;color:#8994a8;font-size:10px;font-weight:800;letter-spacing:.7px}
+.support-inbox .support-list{max-height:none}
+.support-inbox .support-ticket{position:relative;padding:19px 22px 19px 24px;border-bottom:1px solid #f0f2f7}
+.support-inbox .support-ticket:after{content:'›';position:absolute;right:20px;top:25px;color:#a6b1c3;font-size:24px}
+.support-inbox .support-ticket strong{font-size:13px;color:#263653}
+.support-inbox .support-ticket small{font-size:10px;padding-right:22px}
+.support-inbox .support-new{padding:22px;background:#fbfcff;border-top:1px solid #edf0f5}
+.support-inbox .support-new .form{grid-template-columns:1fr 1fr;gap:13px}
+.support-inbox .support-new label:first-child,.support-inbox .support-new label:nth-child(3),.support-inbox .support-new button{grid-column:1/-1}
+.support-inbox .support-new textarea{width:100%;min-height:85px;border:1px solid #dfe4ed;border-radius:10px;padding:12px;font:inherit;font-size:12px}
+.support-customer-chat{min-height:680px;height:min(76vh,820px);border-radius:20px;box-shadow:0 12px 38px rgba(24,48,89,.07)}
+.support-customer-chat .support-opay-head{justify-content:flex-start;gap:13px;padding:16px 20px;background:#fff}
+.support-opay-head .support-agent{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.support-opay-head .support-agent-avatar{width:42px;height:42px;flex-basis:42px;border-radius:50%;font-size:20px}
+.support-opay-head h2{font-size:14px;letter-spacing:0;margin:0;color:#20304d}
+.support-opay-head p{font-size:10px;margin:4px 0 0}
+.support-back{width:36px;height:36px;flex:0 0 36px;border:0;border-radius:50%;background:#f0f4fb;color:#315ec7;font-size:28px;line-height:1}
+.support-customer-chat .support-chat-body{max-height:none;min-height:0;background:#f4f7fc;padding:22px;overscroll-behavior:contain}
+.support-customer-chat .support-message{border-radius:16px;padding:12px 15px;max-width:82%}
+.support-customer-chat .support-message.mine{background:#dce9ff;border-color:#dce9ff;border-bottom-right-radius:5px}
+.support-customer-chat .support-message:not(.mine){border-bottom-left-radius:5px}
+.support-customer-chat .support-compose{padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:#fff}
+.support-customer-chat .support-compose textarea{min-height:48px;max-height:120px;resize:vertical;border-radius:22px;background:#f5f7fb;border-color:#edf0f5;padding:14px 16px}
+.support-customer-chat .support-compose-actions{margin-top:10px}
+.support-customer-chat .support-compose-actions .primary{min-width:112px;border-radius:22px}
+.support-customer-chat .support-tools button{border-radius:20px}
+@media(max-width:850px){
+ .support-opay-page{margin:0 -2px}
+ .support-customer-chat{height:calc(100dvh - 220px);min-height:520px;border-radius:16px}
+ .support-customer-chat .support-chat-body{flex:1}
+ .support-inbox .support-new .form{grid-template-columns:1fr}
+ .support-inbox .support-new label,.support-inbox .support-new button{grid-column:1}
+}
+@media(max-width:480px){
+ .support-customer-chat{height:calc(100dvh - 185px);min-height:490px}
+ .support-customer-chat .support-compose-actions{align-items:stretch}
+ .support-customer-chat .support-tools{flex-wrap:wrap}
+ .support-customer-chat .support-compose-actions>.primary{flex:1}
+ .support-customer-chat .support-message{max-width:90%}
+}
