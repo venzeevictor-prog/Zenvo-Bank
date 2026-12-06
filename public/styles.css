@@ -216,3 +216,30 @@ button,input,select,textarea{max-width:100%}
  .transfer-choice{padding:13px}
  .app-footer{flex-wrap:wrap;overflow-wrap:anywhere}
 }
+
+
+/* Transaction receipt viewer and image actions */
+.transaction-row{cursor:pointer;transition:background .15s ease}
+.transaction-row:hover,.transaction-row:focus{background:#f2f6fc;outline:2px solid #c8d8f1;outline-offset:-2px}
+.receipt-hint{display:inline-block;margin-top:5px;color:#2459a6;font-weight:650;font-size:11px}
+.receipt-modal{position:fixed;inset:0;z-index:10000;background:rgba(9,20,38,.68);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+.receipt-dialog{width:min(620px,100%);max-height:min(92dvh,900px);overflow-y:auto;background:var(--panel,#fff);color:var(--text,#18263b);border-radius:20px;padding:22px;box-shadow:0 24px 80px rgba(0,0,0,.25)}
+.receipt-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.receipt-dialog-head small{color:#315d9a;font-weight:800;letter-spacing:1.6px}
+.receipt-dialog-head h2{margin:5px 0 0;font-size:23px}
+.receipt-close{border:0;border-radius:50%;width:40px;height:40px;font-size:28px;line-height:1;background:#edf2f8;color:#25364f;cursor:pointer}
+.receipt-preview{display:flex;justify-content:center;background:#f1f4f9;border-radius:14px;padding:12px;margin-bottom:16px}
+.receipt-preview img{display:block;width:min(100%,360px);height:auto;object-fit:contain;box-shadow:0 5px 20px rgba(18,39,70,.12)}
+.receipt-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 18px;padding:15px 0;border-top:1px solid var(--border,#e5eaf1);border-bottom:1px solid var(--border,#e5eaf1)}
+.receipt-details>div{min-width:0;display:flex;flex-direction:column;gap:4px}
+.receipt-details small{color:var(--muted,#718096);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.receipt-details b,.receipt-details strong{overflow-wrap:anywhere;font-size:13px}
+.receipt-details .receipt-description{grid-column:1/-1}
+.receipt-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:17px}
+.receipt-actions button{width:100%;min-width:0}
+.receipt-actions button:disabled{opacity:.55;cursor:wait}
+.receipt-share-note{color:var(--muted,#718096);font-size:12px;text-align:center;margin:12px 0 0}
+:root[data-theme="dark"] .transaction-row:hover,:root[data-theme="dark"] .transaction-row:focus{background:#1b2b42;outline-color:#425c83}
+:root[data-theme="dark"] .receipt-preview{background:#172438}
+:root[data-theme="dark"] .receipt-close{background:#26364d;color:#e5edf8}
+@media(max-width:520px){.receipt-modal{padding:8px;align-items:flex-end}.receipt-dialog{padding:16px;border-radius:18px 18px 12px 12px;max-height:94dvh}.receipt-details{grid-template-columns:minmax(0,1fr)}.receipt-details .receipt-description{grid-column:auto}.receipt-actions{grid-template-columns:minmax(0,1fr)}.receipt-dialog-head h2{font-size:20px}}
