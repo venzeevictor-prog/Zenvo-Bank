@@ -29,6 +29,7 @@ async function authenticate(req){
 }
 async function subscribe(client,conversationId){
  if(typeof conversationId!=='string'||!/^[0-9a-f-]{36}$/i.test(conversationId))return;
+ for(const previous of client.rooms){rooms.get(previous)?.delete(client);if(!rooms.get(previous)?.size)rooms.delete(previous);}client.rooms.clear();
  const sql=client.kind==='staff'?'SELECT id FROM support_conversations WHERE id=$1':'SELECT id FROM support_conversations WHERE id=$1 AND user_id=$2';
  const args=client.kind==='staff'?[conversationId]:[conversationId,client.userId];
  if(!(await query(sql,args)).rowCount){send(client,{type:'error',message:'Conversation unavailable'});return;}
@@ -55,6 +56,7 @@ function consume(client,chunk){
 export function attachSupportWebSocket(server){
  server.on('upgrade',async(req,socket)=>{
   if(req.url!=='/api/v1/support/ws'){socket.destroy();return}
+  try{const origin=new URL(req.headers.origin);if(origin.host!==req.headers.host){socket.destroy();return}}catch{socket.destroy();return}
   try{
    const identity=await authenticate(req);if(!identity){socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');socket.destroy();return}
    const key=req.headers['sec-websocket-key'];if(!key||req.headers.upgrade?.toLowerCase()!=='websocket'){socket.destroy();return}
