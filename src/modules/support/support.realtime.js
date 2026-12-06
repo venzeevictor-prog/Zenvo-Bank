@@ -50,7 +50,7 @@ function consume(client,chunk){
   if(opcode===8){client.socket.end(frame('',8));return}
   if(opcode===9){client.socket.write(frame(payload,10));continue}
   if(opcode!==1)continue;
-  try{const msg=JSON.parse(payload.toString());if(msg.type==='subscribe')subscribe(client,msg.conversationId).catch(()=>{});else if(msg.type==='typing'&&client.rooms.has(msg.conversationId))broadcast(msg.conversationId,{type:'typing',senderType:client.kind==='staff'?'staff':'customer'} ,client);}catch{}
+  try{const msg=JSON.parse(payload.toString());if(msg.type==='subscribe')subscribe(client,msg.conversationId).catch(()=>{});else if(msg.type==='typing'&&client.rooms.has(msg.conversationId))broadcast(msg.conversationId,{type:'typing',conversationId:msg.conversationId,senderType:client.kind==='staff'?'staff':'customer'},client);}catch{}
  }
 }
 export function attachSupportWebSocket(server){
