@@ -39,7 +39,7 @@ test('static HTML, JavaScript and CSS assets are not cached across deployments',
 test('customer and staff login pages request versioned transfer UI assets', () => {
   for (const html of [loginHtml, fs.readFileSync(path.join(root, 'public/staff-login.html'), 'utf8')]) {
     assert.match(html, /styles\.css\?v=20261206-transaction-receipts-v1/);
-    assert.match(html, /app\.js\?v=20261206-opay-dashboard-v1/);
+    assert.match(html, /app\.js\?v=20261206-admin-controls-v3/);
   }
 });
 
@@ -70,4 +70,17 @@ test('customer transactions open receipts with PNG download and native image sha
   assert.match(appJs, /navigator\.share\(\{files:\[file\]/);
   assert.match(appJs, /data-receipt-close/);
   assert.match(appJs, /a\.download='ZenvoBank-receipt-/);
+});
+
+
+test('staff MFA loads the permission-bearing staff profile before rendering admin controls', () => {
+  assert.match(appJs, /S\.staff=await api\('\/admin\/auth\/me'\);shell\(true\);await view\('staff-overview'\)/);
+});
+
+test('customer admin detail retains delete, suspend, date editing and pending approval actions', () => {
+  assert.match(appJs, /data-delete-customer=/);
+  assert.match(appJs, /data-suspend-customer=/);
+  assert.match(appJs, /data-save-effective-date=/);
+  assert.match(appJs, /data-approve-pending-transaction=/);
+  assert.match(appJs, /data-approve-international=/);
 });
