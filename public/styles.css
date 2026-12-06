@@ -419,3 +419,72 @@ button,input,select,textarea{max-width:100%}
  .support-customer-chat .support-compose-actions>.primary{flex:1}
  .support-customer-chat .support-message{max-width:90%}
 }
+
+
+/* Single-screen OPay-style support experience */
+.support-opay-page{position:relative;width:100%;max-width:1120px;margin:0 auto;min-height:640px}
+.support-opay-shell{position:relative;display:grid;grid-template-columns:0 minmax(0,1fr);height:min(76vh,780px);min-height:620px;background:#fff;border:1px solid #e8edf4;border-radius:20px;overflow:hidden;box-shadow:0 12px 40px rgba(20,42,82,.08)}
+.support-opay-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:#f6f8fc}
+.support-opay-head{height:76px;flex:0 0 76px;display:flex;align-items:center;gap:14px;padding:12px 18px;background:#fff;border-bottom:1px solid #edf0f5}
+.support-list-toggle{width:40px;height:40px;flex:0 0 40px;border:0;border-radius:12px;background:#f0f4fb;color:#315ec7;font-size:19px;cursor:pointer}
+.support-opay-head .support-agent{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.support-agent-avatar{width:44px;height:44px;display:grid;place-items:center;flex:0 0 44px;border-radius:50%;background:#3265df;color:#fff;font-size:21px;font-weight:850}
+.support-opay-head h2{margin:0;color:#1c2b49;font-size:14px;letter-spacing:0}
+.support-opay-head p{margin:4px 0 0;color:#8a96aa;font-size:10px}
+.support-opay-head .support-controls{display:flex;align-items:center;gap:9px}
+.support-live-state{font-size:10px;color:#8b96a8}
+.support-opay-main .support-chat-body{flex:1;min-height:0;max-height:none;overflow:auto;padding:24px;background:#f4f7fc;overscroll-behavior:contain}
+.support-opay-main .support-message{max-width:min(78%,560px);padding:12px 15px;border:0;border-radius:16px;background:#fff;box-shadow:0 2px 9px rgba(28,48,82,.06)}
+.support-opay-main .support-message.mine{margin-left:auto;background:#dce9ff;border-bottom-right-radius:5px}
+.support-opay-main .support-message:not(.mine){border-bottom-left-radius:5px}
+.support-opay-main .support-compose{flex:0 0 auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #edf0f5}
+.support-opay-main .support-compose textarea{min-height:48px;max-height:130px;resize:vertical;border:1px solid #e2e7f0;border-radius:16px;background:#f6f8fb;padding:13px 15px;font-size:13px}
+.support-opay-main .support-compose-actions{margin-top:10px}
+.support-opay-main .support-compose-actions .primary{min-height:40px;padding:0 20px;border-radius:12px}
+.support-opay-main .support-tools button{border-radius:11px;padding:9px 12px}
+.support-staff-tools{display:flex;align-items:end;gap:10px;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:1px solid #edf0f5}
+.support-staff-tools label{display:grid;gap:4px;color:#7e8ba1;font-size:9px;font-weight:700}
+.support-staff-tools select{max-width:180px;padding:8px 10px;border:1px solid #e1e7f0;border-radius:9px;background:#fff;color:#34435e;font-size:11px}
+.support-drawer{position:absolute;z-index:5;inset:0 auto 0 0;width:min(360px,88%);display:flex;flex-direction:column;background:#fff;border-right:1px solid #e8edf4;box-shadow:12px 0 35px rgba(24,43,78,.12);transform:translateX(-105%);transition:transform .22s ease;overflow:auto}
+.support-drawer.is-open{transform:translateX(0)}
+.support-drawer-head{height:64px;flex:0 0 64px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #edf0f5;color:#243452;font-size:13px}
+.support-drawer-filters{display:grid;grid-template-columns:1fr 115px;gap:7px;padding:12px;border-bottom:1px solid #edf0f5}
+.support-drawer-filters input,.support-drawer-filters select{min-width:0;width:100%;padding:10px;border:1px solid #e1e7f0;border-radius:9px;background:#fff;font-size:10px}
+.support-drawer .support-list{flex:1;max-height:none;overflow:auto}
+.support-drawer .support-ticket{display:flex;align-items:center;gap:10px;width:100%;padding:14px 12px;border-bottom:1px solid #f0f2f6;text-align:left}
+.support-ticket-avatar{width:38px;height:38px;display:grid;place-items:center;flex:0 0 38px;border-radius:50%;background:#eaf0ff;color:#3265df;font-size:15px;font-weight:800}
+.support-ticket-copy{display:grid;gap:4px;flex:1;min-width:0}
+.support-ticket-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;font-size:11px;color:#273753}
+.support-ticket-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;color:#8b96a9;font-size:9px}
+.support-ticket-side{display:grid;justify-items:end;gap:5px}
+.support-ticket-side .tag{font-size:8px}
+.support-drawer .support-new{padding:16px;border-top:1px solid #edf0f5;background:#fafbfe}
+.support-drawer .support-new .form{display:grid;gap:10px}
+.support-drawer .support-new label{font-size:10px}
+.support-drawer .support-new input,.support-drawer .support-new select,.support-drawer .support-new textarea{width:100%;min-width:0}
+.support-drawer-scrim{display:none;position:fixed;z-index:4;inset:0;border:0;background:rgba(15,27,48,.25)}
+.support-opay-page.drawer-open .support-drawer-scrim{display:block}
+.support-chat-welcome{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:30px;text-align:center;background:#f4f7fc}
+.support-chat-welcome .support-brand-mark{width:62px;height:62px;border-radius:20px}
+.support-chat-welcome h2{margin:8px 0 0;color:#263653;font-size:19px}
+.support-chat-welcome p{max-width:310px;margin:0 0 8px;color:#8591a5;font-size:11px;line-height:1.7}
+.support-chat-welcome .primary{padding:12px 20px;border-radius:11px}
+.support-opay-page.is-customer .support-drawer .support-new{margin-top:auto}
+@media(max-width:700px){
+ .support-opay-page{min-height:calc(100dvh - 150px);margin:0 -10px;width:calc(100% + 20px)}
+ .support-opay-shell{height:calc(100dvh - 170px);min-height:520px;border-radius:14px}
+ .support-opay-head{height:66px;flex-basis:66px;padding:9px 11px;gap:9px}
+ .support-opay-head .support-agent-avatar{width:38px;height:38px;flex-basis:38px}
+ .support-opay-head .support-controls{gap:4px}
+ .support-live-state{display:none}
+ .support-opay-main .support-chat-body{padding:15px 11px}
+ .support-opay-main .support-message{max-width:88%}
+ .support-opay-main .support-compose{padding:10px 10px calc(12px + env(safe-area-inset-bottom))}
+ .support-opay-main .support-compose-actions{align-items:flex-end}
+ .support-opay-main .support-tools{flex-wrap:wrap}
+ .support-opay-main .support-tools button{padding:8px 9px;font-size:10px}
+ .support-opay-main .support-compose-actions .primary{padding:0 14px}
+ .support-staff-tools{gap:6px;padding:8px}
+ .support-staff-tools label{flex:1;min-width:85px}
+ .support-staff-tools select{max-width:100%;width:100%}
+}
