@@ -67,7 +67,7 @@ function overview(){
  '<button class="home-action home-action-primary" data-go="transfers"><span class="home-action-icon">↗</span><b>Transfer</b><small>Send money</small></button>'+
  '<button class="home-action" data-go="accounts"><span class="home-action-icon">▣</span><b>Accounts</b><small>Balances & details</small></button>'+
  '<button class="home-action" data-go="activity"><span class="home-action-icon">◷</span><b>Transactions</b><small>View activity</small></button>'+
- '<button class="home-action" data-go="support"><span class="home-action-icon">◉</span><b>Support</b><small>We're here to help</small></button>'+
+ '<button class="home-action" data-go="support"><span class="home-action-icon">◉</span><b>Support</b><small>We are here to help</small></button>'+
  '</div>'+
  '<div class="home-content-grid"><section class="panel home-transactions"><div class="panel-head"><div><span class="home-section-kicker">YOUR ACTIVITY</span><h2 class="panel-title">Recent transactions</h2><p class="panel-subtitle">Track your latest account activity</p></div><button class="text-btn" data-go="activity">See all <b>↗</b></button></div>'+txTable(tx)+'</section>'+
  '<aside class="home-side-stack"><section class="panel home-account-panel"><div class="home-panel-icon">▣</div><h2 class="panel-title">Your accounts</h2><p class="panel-subtitle">Manage your currency accounts</p><div class="home-account-count"><strong>'+S.accounts.length+'</strong><span>Active account'+(S.accounts.length===1?'':'s')+'</span></div><button class="secondary wide" data-go="accounts">View accounts</button></section>'+
