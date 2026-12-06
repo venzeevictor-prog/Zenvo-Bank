@@ -5,7 +5,7 @@ import { query, withTx } from '../../database/pool.js';
 import { audit, notify } from '../../services/audit.js';
 import { sendMail } from '../../services/mailer.js';
 import { conflict, unauthorized, unprocessable, AppError } from '../../utils/errors.js';
-import { hashToken, newToken } from '../../middleware/auth.js';
+import { hashToken, newSessionJwt, newToken } from '../../middleware/auth.js';
 import { newReference } from '../ledger/ledger.service.js';
 
 const ARGON = { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 };
@@ -84,7 +84,7 @@ export async function verifyEmail(token) {
 }
 
 export async function createSession(kind, ownerId, ip, userAgent, ttlHours) {
-  const token = newToken();
+  const token = newSessionJwt(kind, ownerId, ttlHours);
   await query(
     `INSERT INTO user_sessions (kind, user_id, staff_id, token_hash, ip, user_agent, expires_at)
      VALUES ($1,$2,$3,$4,$5,$6, now() + ($7 || ' hours')::interval)`,
