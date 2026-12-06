@@ -74,7 +74,7 @@ function receiptImageBlob(r){
    for(const word of words){const test=line?line+' '+word:word;if(c.measureText(test).width>max&&line){lines.push(line);line=word}else line=test}
    if(line)lines.push(line);
    lines.slice(0,2).forEach((ln,i)=>c.fillText(ln,135,y+38+i*32));
-   y+=Math.max(92,62+Math.min(lines.length,2)*32);
+   y+=82;
   }
   c.strokeStyle='#e3e9f2';c.beginPath();c.moveTo(125,1190);c.lineTo(955,1190);c.stroke();
   c.textAlign='center';c.fillStyle='#718096';c.font='21px Arial';c.fillText('Keep this receipt for your records.',540,1240);
@@ -87,11 +87,11 @@ async function openTransactionReceipt(reference){
   const result=await api('/transactions/'+encodeURIComponent(reference)+'/receipt');
   const r=result.receipt;if(!r)throw new Error('Receipt details were not returned.');
   $('#transaction-receipt-modal')?.remove();
-  const modal=document.createElement('div');modal.id='transaction-receipt-modal';modal.className='receipt-modal';
+  const modal=document.createElement('div');modal.id='transaction-receipt-modal';modal.className='receipt-modal';let receiptObjectUrl=null;
   modal.innerHTML='<section class="receipt-dialog" role="dialog" aria-modal="true" aria-labelledby="receipt-title"><div class="receipt-dialog-head"><div><small>ZENVO BANK</small><h2 id="receipt-title">Transaction receipt</h2></div><button type="button" class="receipt-close" aria-label="Close receipt" data-receipt-close>×</button></div><div class="receipt-preview" data-receipt-preview><div class="loading"><i></i><p>Preparing receipt image…</p></div></div><div class="receipt-details"><div><small>Amount</small><strong class="'+(r.direction==='credit'?'credit':'debit')+'">'+(r.direction==='credit'?'+':'−')+esc(money(r.amount,r.currency))+'</strong></div><div><small>Status</small><b>'+esc(String(r.status||'').replaceAll('_',' '))+'</b></div><div><small>Reference</small><b>'+esc(r.reference)+'</b></div><div><small>Date</small><b>'+esc(when(r.created_at))+'</b></div><div><small>Transaction</small><b>'+esc(String(r.type||'').replaceAll('_',' '))+'</b></div><div><small>Counterparty</small><b>'+esc(r.counterparty?.name||'ZenvoBank')+'</b></div><div><small>Account</small><b>'+esc(r.counterparty?.account||'—')+'</b></div><div><small>Fee</small><b>'+esc(money(r.fee||0,r.currency))+'</b></div><div class="receipt-description"><small>Description</small><b>'+esc(r.description||'—')+'</b></div></div><div class="receipt-actions"><button type="button" class="primary" data-receipt-download disabled>Download image</button><button type="button" class="small-btn" data-receipt-share disabled>Share image</button></div><p class="receipt-share-note" data-receipt-note>Receipt image is being prepared.</p></section>';
   document.body.append(modal);
-  modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('[data-receipt-close]'))modal.remove()});
-  const blob=await receiptImageBlob(r),url=URL.createObjectURL(blob),preview=modal.querySelector('[data-receipt-preview]');
+  modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('[data-receipt-close]')){modal.remove();if(receiptObjectUrl)URL.revokeObjectURL(receiptObjectUrl)}});
+  const blob=await receiptImageBlob(r),url=URL.createObjectURL(blob),preview=modal.querySelector('[data-receipt-preview]');receiptObjectUrl=url;
   const img=document.createElement('img');img.src=url;img.alt='ZenvoBank transaction receipt image';preview.replaceChildren(img);
   const filename='ZenvoBank-receipt-'+String(r.reference).replace(/[^a-zA-Z0-9_-]/g,'-')+'.png';
   const download=modal.querySelector('[data-receipt-download]'),share=modal.querySelector('[data-receipt-share]'),note=modal.querySelector('[data-receipt-note]');
