@@ -111,9 +111,16 @@ export async function authenticate(table, email, password) {
 export async function loginCustomer({ email, password }, ip, ua) {
   const user = await authenticate('users', email, password);
   if (user.status === 'suspended') {
+    const suspension = await query(
+      `SELECT details->>'reason' AS reason
+         FROM audit_logs
+        WHERE actor_type = 'staff' AND action = 'customer.suspended'
+          AND entity_type = 'user' AND entity_id = $1
+        ORDER BY created_at DESC, id DESC LIMIT 1`, [user.id]);
+    const suspensionReason = suspension.rows[0]?.reason || 'The bank has restricted access to this account. Please contact support for clarification.';
     const session = await createSession('customer', user.id, ip, ua, config.sessionTtlHours);
     await query(`INSERT INTO audit_logs (actor_type,actor_id,action,ip) VALUES ('customer',$1,'customer.suspended_support_login',$2)`,[user.id,ip]);
-    return { supportOnly:true, user:{id:user.id,email:user.email,status:user.status}, session };
+    return { supportOnly:true, suspensionReason, user:{id:user.id,email:user.email,status:user.status,suspensionReason}, session };
   }
   if (user.status !== 'active' && user.status !== 'pending_verification') throw unauthorized('This account is unavailable. Contact support for assistance.');
   const { createLoginChallenge } = await import('./login-otp.service.js');
