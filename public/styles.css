@@ -513,3 +513,120 @@ button,input,select,textarea{max-width:100%}
   .support-opay-shell{height:calc(100dvh - 170px)}
  }
 }
+
+
+/* Responsive banking workspace: tablet, phone and compact iPhone layouts */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+body{min-width:320px}
+#shell,.shell,.main,.content,#view{min-width:0;max-width:100%}
+.content>*{min-width:0;max-width:100%}
+.grid>*{min-width:0}
+img,video,canvas,svg{max-width:100%}
+input,select,textarea,button{max-width:100%}
+.form input,.form select,.form textarea,.form-panel input,.form-panel select,.form-panel textarea{min-width:0}
+.table-wrap{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.table{min-width:620px}
+.report,.metric strong,.account-ident,.primary-cell,.sub-cell{overflow-wrap:anywhere;word-break:break-word}
+.page-head>*{min-width:0}
+.panel-head>*{min-width:0}
+.search-form{min-width:0}
+.search-form input{width:100%}
+.transfer-workspace,.transfer-wizard,.transfer-screen,.transfer-review,.transfer-choice-grid{min-width:0;max-width:100%}
+.transfer-wizard label,.transfer-screen>label{min-width:0}
+.transfer-wizard input,.transfer-wizard select,.transfer-wizard textarea{width:100%;min-width:0}
+.profile-summary>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:1024px){
+ .shell{grid-template-columns:220px minmax(0,1fr)}
+ .content{padding-left:24px;padding-right:24px}
+ .dashboard{grid-template-columns:minmax(0,1fr)}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stats .stat:last-child{grid-column:auto}
+ .page-head{flex-wrap:wrap}
+}
+@media(max-width:760px){
+ .shell{display:block;width:100%;min-height:100vh}
+ .main{width:100%;min-height:100vh}
+ .sidebar{width:min(290px,86vw);height:100vh;height:100dvh;min-height:0;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom))}
+ .topbar{width:100%;height:auto;min-height:62px;padding:10px 14px;gap:8px}
+ .crumb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+ .crumb span{padding:0 5px}
+ .top-actions{flex:0 0 auto;gap:7px}
+ .content{width:100%;padding:20px 14px 28px}
+ .app-footer{padding:13px 14px;flex-wrap:wrap}
+ .dashboard{grid-template-columns:minmax(0,1fr)}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stat{min-width:0;padding:14px}
+ .stat-value{font-size:clamp(19px,5vw,25px);overflow-wrap:anywhere}
+ .account-grid{grid-template-columns:minmax(0,1fr)}
+ .page-head{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+ .page-head h1{font-size:clamp(23px,6vw,28px)}
+ .page-head>button,.page-head>.primary{align-self:flex-start}
+ .panel{padding:15px;border-radius:12px}
+ .panel-head{align-items:flex-start;flex-wrap:wrap}
+ .field-row{grid-template-columns:minmax(0,1fr)}
+ .quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .form-panel{max-width:none;width:100%}
+ .search-form{display:flex;flex-wrap:wrap}
+ .search-form input{flex:1 1 180px}
+ .search-form button{flex:0 0 auto}
+ .transfer-choice-grid{grid-template-columns:minmax(0,1fr)}
+ .transfer-workspace{padding:16px 13px}
+ .transfer-workspace-head{display:block}
+ .transfer-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .transfer-progress-step{min-width:0;flex-direction:column;align-items:center;text-align:center}
+ .transfer-progress-step small{white-space:normal;text-align:center;font-size:9px}
+ .transfer-screen-actions{display:flex;flex-wrap:wrap}
+ .transfer-screen-actions>*{flex:1 1 120px}
+ .transfer-review>div{min-width:0;overflow-wrap:anywhere}
+ .support-opay-page{max-width:100%;margin:0;width:100%}
+ .support-opay-shell{width:100%;min-width:0}
+}
+@media(max-width:520px){
+ .auth{min-height:100vh;min-height:100dvh}
+ .auth-panel{min-height:100vh;min-height:100dvh;padding:18px 17px}
+ .auth-card{max-width:100%;padding:22px 0}
+ .auth-card h2{font-size:24px;line-height:1.2}
+ .topbar{min-height:58px;padding:8px 11px}
+ .environment{padding:6px 7px}
+ .avatar{width:31px;height:31px}
+ .content{padding:16px 11px 24px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .stats .stat:last-child{grid-column:1/-1}
+ .stat{padding:12px}
+ .stat-label{font-size:10px}
+ .stat-value{font-size:20px}
+ .panel{padding:13px;margin-bottom:12px}
+ .panel-head{gap:8px}
+ .panel-title{font-size:13px}
+ .quick-actions{grid-template-columns:minmax(0,1fr)}
+ .quick{padding:11px}
+ .account-card{padding:17px;min-height:165px}
+ .account-balance{font-size:clamp(22px,7vw,28px);overflow-wrap:anywhere}
+ .metric{align-items:flex-start;flex-wrap:wrap}
+ .metric strong{text-align:right;max-width:62%}
+ .table{min-width:560px}
+ .search-form button{min-height:42px}
+ .transfer-progress{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .transfer-progress-step small{font-size:8px}
+ .transfer-progress-step span{width:22px;height:22px;flex-basis:22px}
+ .support-opay-page{min-height:0}
+ .support-opay-shell{height:calc(100vh - 190px);height:calc(100dvh - 190px);min-height:390px;max-height:720px}
+ .support-opay-head{gap:7px;padding:8px}
+ .support-opay-head .support-agent{gap:8px}
+ .support-opay-head .support-agent-avatar{width:34px;height:34px;flex-basis:34px}
+ .support-opay-head .support-controls{max-width:42%;flex-wrap:wrap;justify-content:flex-end}
+ .support-opay-main .support-compose-actions{align-items:stretch}
+ .support-opay-main .support-compose-actions>.primary{flex:1 1 100%;width:100%}
+ .support-drawer{width:min(330px,90vw);max-width:90vw}
+ .support-drawer-filters{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:360px){
+ .content{padding-left:9px;padding-right:9px}
+ .topbar{gap:5px;padding-left:8px;padding-right:8px}
+ .crumb{font-size:10px}
+ .environment{display:none}
+ .stats{grid-template-columns:minmax(0,1fr)}
+ .stats .stat:last-child{grid-column:auto}
+ .transfer-progress{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .support-opay-shell{min-height:360px}
+}
