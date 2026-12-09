@@ -31,7 +31,7 @@
 <main id="home" class="public-home z2-home">
   <header class="z2-header">
     <a class="z2-brand" href="#top" aria-label="ZenvoBank home"><span class="z2-symbol">z<span>.</span></span><span>zenvo<span>bank</span></span></a>
-    <nav class="z2-nav" aria-label="Main navigation"><a href="#experience">Experience</a><a href="#capabilities">Capabilities</a><a href="#security">Security</a><a href="#questions">Questions</a></nav>
+    <nav class="z2-nav" aria-label="Main navigation"><a href="#experience">Experience</a><a href="#capabilities">Capabilities</a><a href="#security">Security</a><a href="#banking-photos">Banking in focus</a></nav>
     <div class="z2-head-actions"><button class="z2-login" data-login>Customer login</button><button class="z2-signin" data-login>Sign in <span>↗</span></button><button class="z2-menu" id="site-menu" aria-label="Open menu">☰</button></div>
   </header>
   <section class="z2-hero" id="top">
@@ -42,14 +42,27 @@
       <div class="z2-actions"><button class="z2-signin z2-signin-big" data-login>Sign in to ZenvoBank <span>↗</span></button><a href="#experience" class="z2-explore">Discover the experience <span>↓</span></a></div>
       <div class="z2-access-note"><span class="z2-shield">⌑</span><span><b>Access by invitation</b><small>Customer accounts are created by authorised staff. No public sign-up.</small></span></div>
     </div>
-    <div class="z2-stage" aria-label="Illustrative preview of the ZenvoBank account interface">
-      <div class="z2-stage-orbit"></div><div class="z2-window">
-        <div class="z2-window-head"><div class="z2-mini-brand"><span>z.</span> zenvo<strong>bank</strong></div><span class="z2-demo">ILLUSTRATIVE PREVIEW</span></div>
-        <div class="z2-window-body"><div class="z2-welcome"><div><small>ACCOUNT WORKSPACE</small><h3>Your money,<br>in perspective.</h3></div><span class="z2-avatar">ZB</span></div>
-          <div class="z2-account-card"><div class="z2-card-top"><span>ACCOUNT OVERVIEW</span><span class="z2-card-dots">•••</span></div><div class="z2-card-label">A clearer picture of your activity</div><div class="z2-card-line"><span></span><span></span><span></span></div><div class="z2-card-foot"><span>ACCOUNT DETAILS</span><span>ACTIVITY ↗</span></div></div>
-          <div class="z2-activity-head"><b>Account tools</b><span>YOUR WORKSPACE</span></div><div class="z2-activity"><i>↗</i><span><b>Transfers</b><small>Eligible internal transfers</small></span><em>↗</em></div><div class="z2-activity"><i>▤</i><span><b>Transaction history</b><small>Review account activity</small></span><em>↗</em></div><div class="z2-activity"><i>◎</i><span><b>Account security</b><small>Manage access and sessions</small></span><em>↗</em></div>
-        </div>
-      </div><div class="z2-float-note"><span>✓</span><div><b>Clarity at a glance</b><small>One organised workspace</small></div></div><div class="z2-stage-caption">A DIGITAL ACCOUNT EXPERIENCE <span>·</span> DESIGNED WITH INTENTION</div>
+    <div class="z2-stage z2-photo-slider" id="banking-photos" aria-label="Banking photography carousel">
+      <div class="z2-photo-slides">
+        <article class="z2-photo-slide is-active" aria-hidden="false">
+          <img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&amp;fit=crop&amp;w=1400&amp;q=85" alt="Customer making a contactless card payment at a checkout" fetchpriority="high">
+          <div class="z2-photo-shade"></div><div class="z2-photo-caption"><span>EVERYDAY PAYMENTS</span><h3>Simple moments.<br>Made more seamless.</h3></div>
+        </article>
+        <article class="z2-photo-slide" aria-hidden="true">
+          <img src="https://images.unsplash.com/photo-1556740758-90de374c12ad?auto=format&amp;fit=crop&amp;w=1400&amp;q=85" alt="Customer using a bank card for an in-person payment" loading="lazy">
+          <div class="z2-photo-shade"></div><div class="z2-photo-caption"><span>PAYMENT EXPERIENCES</span><h3>Confidence in<br>every transaction.</h3></div>
+        </article>
+        <article class="z2-photo-slide" aria-hidden="true">
+          <img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&amp;fit=crop&amp;w=1400&amp;q=85" alt="Person reviewing financial documents and account information" loading="lazy">
+          <div class="z2-photo-shade"></div><div class="z2-photo-caption"><span>FINANCIAL CLARITY</span><h3>A clearer view<br>of what matters.</h3></div>
+        </article>
+      </div>
+      <div class="z2-slider-controls"><div class="z2-slider-dots" role="group" aria-label="Choose banking photo">
+        <button class="is-active" type="button" aria-label="Show photo 1" aria-pressed="true" data-slide="0"></button>
+        <button type="button" aria-label="Show photo 2" aria-pressed="false" data-slide="1"></button>
+        <button type="button" aria-label="Show photo 3" aria-pressed="false" data-slide="2"></button>
+      </div><span class="z2-slider-count">01 / 03</span><button class="z2-slider-next" type="button" aria-label="Next banking photo">→</button></div>
+      <div class="z2-stage-caption">REAL-WORLD BANKING MOMENTS <span>·</span> ZENVOBANK</div>
     </div>
   </section>
   <div class="z2-ribbon"><span>BUILT AROUND THE ESSENTIALS</span><b>ACCOUNT VISIBILITY</b><i></i><b>INTERNAL TRANSFERS</b><i></i><b>TRANSACTION RECORDS</b><i></i><b>CONTROLLED ACCESS</b></div>
@@ -65,14 +78,6 @@
     <div><span>04</span><section><b>Deposit notices</b><small>Submit a notice for staff review. A notice does not credit funds.</small></section><i>↗</i></div>
   </div></section>
   <section class="z2-security" id="security"><div class="z2-security-heading"><div class="z2-eyebrow z2-dark-eye"><span>04</span> TRUST IS IN THE DETAILS</div><h2>Built around<br><em>accountability.</em></h2><p>Financial software needs more than a polished interface. It needs controlled access and records that can be reviewed.</p></div><div class="z2-security-items"><article><span>⌑</span><div><b>Protected access</b><p>Customer sign-in, password recovery and email verification flows.</p></div></article><article><span>◈</span><div><b>Role-based operations</b><p>Customer onboarding and staff administration are restricted by role.</p></div></article><article><span>▤</span><div><b>Ledger-based records</b><p>Supported transactions are recorded through a double-entry ledger.</p></div></article><article><span>◎</span><div><b>Session controls</b><p>Review account sessions and revoke access you no longer recognise.</p></div></article></div></section>
-  <section class="z2-faq" id="questions"><div class="z2-faq-heading"><div class="z2-eyebrow z2-dark-eye"><span>05</span> GOOD TO KNOW</div><h2>Clear answers.<br><em>No guesswork.</em></h2><p>Important information about the platform as it exists today.</p></div><div class="z2-faq-list">
-    <details><summary>Can I open an account myself?<span>+</span></summary><p>No. Customer accounts are created by authorised staff. There is no public self-registration.</p></details>
-    <details><summary>Can I transfer money to another bank?<span>+</span></summary><p>No. External local and international bank transfers are not connected. The current platform supports eligible internal transfers between ZenvoBank accounts.</p></details>
-    <details><summary>Can I deposit real money?<span>+</span></summary><p>No. Do not send funds. A deposit notice is a staff-review workflow only; submitted notices or evidence do not automatically credit an account.</p></details>
-    <details><summary>Are the balances real money?<span>+</span></summary><p>Balances and transactions in non-production environments are test data. ZenvoBank is not currently ready to hold or move real customer funds.</p></details>
-    <details><summary>Are cards, FX or international payments available?<span>+</span></summary><p>No. Card issuing, foreign-exchange execution and international payment services are not currently connected.</p></details>
-    <details><summary>How do I sign in?<span>+</span></summary><p>If an authorised staff member has created an account for you, use the customer login and the credentials issued to you.</p></details>
-  </div></section>
   <section class="z2-last"><div><div class="z2-eyebrow"><span>ZENVO BANK</span></div><h2>Your account.<br><em>Your perspective.</em></h2><p>Already have access? Sign in to your ZenvoBank workspace.</p></div><button class="z2-signin z2-signin-big" data-login>Customer sign in <span>↗</span></button></section>
   <footer class="z2-footer"><div class="z2-footer-main"><a class="z2-brand z2-brand-light" href="#top"><span class="z2-symbol">z<span>.</span></span><span>zenvo<span>bank</span></span></a><p>Digital banking and account services.</p><button data-login>Customer login ↗</button></div><div class="z2-footer-bottom"><span>© <span id="home-year"></span> ZenvoBank</span><span>Digital banking</span><a href="#top">Back to top ↑</a></div></footer>
 </main>
