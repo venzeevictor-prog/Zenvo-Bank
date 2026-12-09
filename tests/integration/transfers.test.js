@@ -42,7 +42,7 @@ test('transfer guards: PIN, funds, validation, same account, cross-currency, mis
   assert.equal((await send(a, b, '0')).status, 422);
   assert.equal((await send(a, b, '1.005')).body.error.code, 'amount_precision');
   assert.equal((await send(a, a, '1.00')).body.error.code, 'same_account');
-  assert.equal((await send(a, { account: { public_identifier: 'ZB0000000000' } }, '1.00')).status, 404);
+  assert.equal((await send(a, { account: { public_identifier: '0000000000' } }, '1.00')).status, 404);
   const usd = await registerCustomer(srv.base, { country: 'US' });
   assert.equal((await send(a, usd, '1.00')).body.error.code, 'cross_currency_unsupported');
   const nokey = await a.client.post('/api/v1/transfers/internal', { sourceAccountId: a.account.id, recipientIdentifier: b.account.public_identifier, amount: '1.00', pin: PIN });
