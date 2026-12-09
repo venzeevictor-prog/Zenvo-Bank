@@ -43,3 +43,31 @@ img,video,svg,canvas{max-width:100%}
  .z2-footer{padding-left:16px;padding-right:16px}
  .z2-footer-main,.z2-footer-bottom{min-width:0;flex-wrap:wrap}
 }
+
+
+/* Real-photo hero carousel */
+.z2-photo-slider{max-width:530px;width:100%;padding:0 0 38px;isolation:isolate}
+.z2-photo-slides{position:relative;width:100%;height:480px;overflow:hidden;border:1px solid #ffffff30;border-radius:18px;background:#1b2d4c;box-shadow:0 30px 75px #06132d70}
+.z2-photo-slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .65s ease,visibility .65s ease}
+.z2-photo-slide.is-active{opacity:1;visibility:visible}
+.z2-photo-slide img{display:block;width:100%;height:100%;object-fit:cover;max-width:none}
+.z2-photo-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,18,39,.02) 20%,rgba(7,18,39,.78) 100%)}
+.z2-photo-caption{position:absolute;left:30px;right:25px;bottom:34px;color:#fff}
+.z2-photo-caption>span{font-size:8px;font-weight:850;letter-spacing:1.8px;color:#d5e1ff}
+.z2-photo-caption h3{font-size:clamp(27px,3vw,39px);line-height:1.08;letter-spacing:-1.4px;margin:12px 0 0;font-weight:650}
+.z2-slider-controls{position:absolute;left:24px;right:24px;bottom:48px;display:flex;align-items:center;gap:13px;z-index:2}
+.z2-slider-dots{display:flex;align-items:center;gap:7px}
+.z2-slider-dots button{width:7px;height:7px;padding:0;border:0;border-radius:10px;background:#ffffff70;transition:width .2s,background .2s}
+.z2-slider-dots button.is-active{width:23px;background:#fff}
+.z2-slider-count{font-size:8px;font-weight:800;letter-spacing:1px;color:#fff}
+.z2-slider-next{margin-left:auto;width:34px;height:34px;border:1px solid #ffffff70;border-radius:50%;background:#ffffff16;color:#fff;font-size:19px;line-height:1}
+.z2-photo-slider .z2-stage-caption{left:2px;bottom:8px}
+@media(max-width:680px){
+ .z2-photo-slider{padding:0 0 35px;margin-top:42px;overflow:visible}
+ .z2-photo-slides{height:clamp(310px,95vw,430px);border-radius:15px}
+ .z2-photo-caption{left:21px;bottom:26px}
+ .z2-photo-caption h3{font-size:30px}
+ .z2-slider-controls{left:18px;right:18px;bottom:44px}
+ .z2-photo-slider .z2-stage-caption{left:3px;bottom:5px;font-size:6px}
+}
+@media(prefers-reduced-motion:reduce){.z2-photo-slide{transition:none}}
