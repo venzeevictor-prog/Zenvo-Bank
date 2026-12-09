@@ -17,7 +17,7 @@ test('authorized admin provisions customer and active bank account; first login 
   assert.equal(created.body.user.status, 'active');
   assert.equal(created.body.account.currency, 'NGN');
   assert.equal(created.body.account.status, 'active');
-  assert.match(created.body.account.public_identifier, /^ZB\d{10}$/);
+  assert.match(created.body.account.public_identifier, /^\d{10}$/);
   assert.equal(created.body.mustChangePassword, true);
 
   const stored = (await query('SELECT must_change_password,password_hash FROM users WHERE id=$1', [created.body.user.id])).rows[0];
