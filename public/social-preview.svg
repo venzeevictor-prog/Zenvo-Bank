@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+ <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101d36"/><stop offset="1" stop-color="#244b91"/></linearGradient><radialGradient id="glow"><stop stop-color="#527ee8" stop-opacity=".5"/><stop offset="1" stop-color="#527ee8" stop-opacity="0"/></radialGradient></defs>
+ <rect width="1200" height="630" fill="url(#bg)"/><circle cx="1000" cy="100" r="420" fill="url(#glow)"/>
+ <circle cx="1020" cy="330" r="205" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="2"/><circle cx="1020" cy="330" r="155" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="2"/>
+ <rect x="100" y="112" width="82" height="82" rx="22" fill="#3265df"/><path d="M120 132h43v9l-28 34h28v9h-43v-9l28-34h-28z" fill="#fff"/>
+ <text x="210" y="171" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="46" font-weight="700">zenvo<tspan font-weight="400" fill="#9fb8f4">bank</tspan></text>
+ <text x="100" y="330" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="72" font-weight="700">Banking, with</text>
+ <text x="100" y="415" fill="#9fb8ff" font-family="Arial,Helvetica,sans-serif" font-size="78" font-weight="700">more clarity.</text>
+ <text x="104" y="485" fill="#d3def5" font-family="Arial,Helvetica,sans-serif" font-size="27">Account visibility · Transaction activity · Everyday tools</text>
+ <text x="104" y="560" fill="#9fb0d2" font-family="Arial,Helvetica,sans-serif" font-size="18" letter-spacing="4">DIGITAL BANKING &amp; ACCOUNT SERVICES</text>
+ </svg>
