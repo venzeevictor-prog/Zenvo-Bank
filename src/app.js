@@ -20,7 +20,7 @@ export function createApp() {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.isProd ? 1 : false); // Railway terminates TLS in front of the app
-  app.use(helmet());
+  app.use(helmet({ contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'data:', 'https://images.unsplash.com'] } } }));
   app.use(express.json({ limit: '100kb', verify: (req, _res, buffer) => { req.rawBody = Buffer.from(buffer); } }));
   app.use(cookieParser());
   app.use((req, res, next) => {
