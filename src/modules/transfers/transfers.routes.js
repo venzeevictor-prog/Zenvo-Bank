@@ -14,13 +14,13 @@ import { createFinancialTransaction, ensureSystemAccount, getBalances, lockCusto
 export const transfersRouter = Router();
 transfersRouter.use(requireUser);
 
-transfersRouter.post('/internal/lookup', validate(z.object({ identifier: z.string().regex(/^ZB\d{10}$/) })), async (req, res) => {
+transfersRouter.post('/internal/lookup', validate(z.object({ identifier: z.string().regex(/^\d{10}$/) })), async (req, res) => {
   res.json(await lookupRecipient(req.validated.identifier));
 });
 
 const schema = z.object({
   sourceAccountId: z.uuid(),
-  recipientIdentifier: z.string().regex(/^ZB\d{10}$/),
+  recipientIdentifier: z.string().regex(/^\d{10}$/),
   amount: z.string().regex(/^\d+(\.\d+)?$/),
   note: z.string().max(140).optional(),
   pin: z.string().regex(/^\d{6}$/),
