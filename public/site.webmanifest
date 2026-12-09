@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "ZenvoBank",
+  "short_name": "ZenvoBank",
+  "description": "Digital banking and account services.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101d36",
+  "theme_color": "#101d36",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
