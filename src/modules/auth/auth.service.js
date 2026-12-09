@@ -18,7 +18,7 @@ const LOCK_MS = 15 * 60_000;
 
 async function newPublicIdentifier(client) {
   for (let i = 0; i < 5; i++) {
-    const id = 'ZB' + String(crypto.randomInt(0, 1e10)).padStart(10, '0');
+    const id = String(crypto.randomInt(0, 1e10)).padStart(10, '0');
     const { rowCount } = await client.query('SELECT 1 FROM customer_accounts WHERE public_identifier = $1', [id]);
     if (!rowCount) return id;
   }
