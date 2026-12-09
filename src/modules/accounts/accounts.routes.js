@@ -141,7 +141,7 @@ function shape(t, userId) {
     description: t.description, created_at: t.display_date,
     counterparty: cp.name ? {
       name: maskName(cp.name),
-      account: cp.ident ? (cp.ident.startsWith('ZB') ? cp.ident.slice(0, 4) + '****' + cp.ident.slice(-3) : cp.ident.slice(0, 4) + '••••' + cp.ident.slice(-4)) : undefined,
+      account: cp.ident ? (cp.ident.length === 10 && /^\d{10}$/.test(cp.ident) ? cp.ident.slice(0, 3) + '****' + cp.ident.slice(-3) : cp.ident.slice(0, 4) + '••••' + cp.ident.slice(-4)) : undefined,
       bank: cp.bank
     } : { name: 'ZenvoBank' },
   };
@@ -183,7 +183,7 @@ customerRouter.get('/beneficiaries', async (req, res) => {
   res.json({ beneficiaries: rows.map(b => ({ id: b.id, label: b.label, account_identifier: b.public_identifier, currency: b.currency, status: b.status, verified_name: maskName(b.full_name) })) });
 });
 customerRouter.post('/beneficiaries', validate(z.object({
-  accountIdentifier: z.string().regex(/^ZB\d{10}$/),
+  accountIdentifier: z.string().regex(/^\d{10}$/),
   label: z.string().trim().min(2).max(60),
 })), async (req, res) => {
   const beneficiary = await withTx(async (client) => {
