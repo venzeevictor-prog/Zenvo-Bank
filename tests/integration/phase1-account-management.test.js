@@ -18,6 +18,7 @@ test('Phase 1: customer cannot create their own bank account', async () => {
 test('Phase 1: beneficiary can be verified, saved, updated and removed', async () => {
   const { client } = await registerCustomer(srv.base);
   const recipient = await registerCustomer(srv.base);
+  assert.match(recipient.account.public_identifier, /^\\d{10}$/, 'account number must contain exactly 10 digits');
   const own = await client.post('/api/v1/beneficiaries', { accountIdentifier: recipient.account.public_identifier, label: 'Supplier' });
   assert.equal(own.status, 201);
   assert.equal(own.body.beneficiary.currency, 'NGN');
