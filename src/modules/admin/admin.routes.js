@@ -107,16 +107,19 @@ adminRouter.get('/staff', async (req, res) => {
   if (!isSuperAdmin(req.staff)) throw forbidden('Only the Super Admin can view the administrator directory');
   const { rows } = await query(`
     SELECT s.id, s.email, s.full_name, s.status, s.created_at,
-           COALESCE(array_agg(DISTINCT r.code) FILTER (WHERE r.code IS NOT NULL), ARRAY[]::text[]) AS roles,
-           creator.full_name AS created_by_name,
-           creator.email AS created_by_email
+           COALESCE((
+             SELECT array_agg(r.code ORDER BY r.code)
+               FROM staff_role_assignments a JOIN roles r ON r.id = a.role_id
+              WHERE a.staff_id = s.id
+           ), ARRAY[]::text[]) AS roles,
+           (SELECT creator.full_name FROM staff_role_assignments a
+              LEFT JOIN staff_users creator ON creator.id = a.granted_by
+             WHERE a.staff_id = s.id ORDER BY a.created_at ASC LIMIT 1) AS created_by_name,
+           (SELECT creator.email FROM staff_role_assignments a
+              LEFT JOIN staff_users creator ON creator.id = a.granted_by
+             WHERE a.staff_id = s.id ORDER BY a.created_at ASC LIMIT 1) AS created_by_email
       FROM staff_users s
-      LEFT JOIN staff_role_assignments a ON a.staff_id = s.id
-      LEFT JOIN roles r ON r.id = a.role_id
-      LEFT JOIN staff_users creator ON creator.id = a.granted_by
-     GROUP BY s.id, creator.full_name, creator.email
      ORDER BY s.created_at DESC, s.email ASC
-     LIMIT 500
   `);
   res.json({ staff: rows });
 });
