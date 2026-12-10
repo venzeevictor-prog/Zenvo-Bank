@@ -4,7 +4,8 @@ import { query, withTx } from '../../database/pool.js';
 import { requirePermission, requireStaff } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { audit, notify } from '../../services/audit.js';
-import { sendTransactionEmail } from '../../services/transaction-email.js';\nimport { sendMail } from '../../services/mailer.js';
+import { sendTransactionEmail } from '../../services/transaction-email.js';
+import { sendMail } from '../../services/mailer.js';
 import { badRequest, forbidden, notFound, conflict } from '../../utils/errors.js';
 import { formatDb } from '../../utils/money.js';
 import { getBalances, lockCustomerAccounts, publicBalances, ensureSystemAccount, createFinancialTransaction, postJournal } from '../ledger/ledger.service.js';
@@ -14,7 +15,8 @@ import { hashSecret, openCustomerAccount } from '../auth/auth.service.js';
 export const adminRouter = Router();
 adminRouter.use(requireStaff);
 
-const page = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50), offset: z.coerce.number().int().min(0).default(0) });\n
+const page = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50), offset: z.coerce.number().int().min(0).default(0) });
+
 const isSuperAdmin = (staff) => staff.roleCodes?.has('super_admin');
 adminRouter.get('/email/status', async (req, res) => {
   if (!isSuperAdmin(req.staff)) throw forbidden('Only the Super Admin can inspect email delivery settings');
