@@ -29,7 +29,7 @@ export async function requestPasswordReset(email, ip) {
       action: 'customer.password_reset_requested', entityType: 'user', entityId: rows[0].id, ip });
     return { email: rows[0].email, token };
   });
-  if (result) await sendMail({ to: result.email, template: 'password-reset', data: { resetUrl: `${config.appBaseUrl}/?resetToken=${encodeURIComponent(result.token)}` } });
+  if (result) await sendMail({ to: result.email, template: 'password-reset', data: { resetUrl: `${config.appBaseUrl}/login?resetToken=${encodeURIComponent(result.token)}` } });
   return { message: 'If an account exists for that email, password reset instructions will be sent.', ...(result && config.exposeDevTokens ? { devResetToken: result.token } : {}) };
 }
 
