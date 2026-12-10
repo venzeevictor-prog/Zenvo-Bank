@@ -87,7 +87,7 @@ test('customer admin detail retains delete, suspend, date editing and pending ap
 
 test('password reset emails link directly to the customer login recovery screen', () => {
   const resetService = fs.readFileSync(path.join(root, 'src/modules/auth/password-reset.service.js'), 'utf8');
-  assert.match(resetService, /appBaseUrl\}\/login\?resetToken=/);
+  assert.match(resetService, /new URL\(config\.appBaseUrl\)\.origin\}\/login\?resetToken=/);
   assert.match(appJs, /resetToken&&!staffPage[\s\S]*?authScreen\('reset'\)/);
 });
 
