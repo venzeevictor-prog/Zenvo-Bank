@@ -39,7 +39,7 @@ test('static HTML, JavaScript and CSS assets are not cached across deployments',
 test('customer and staff login pages request versioned transfer UI assets', () => {
   for (const html of [loginHtml, fs.readFileSync(path.join(root, 'public/staff-login.html'), 'utf8')]) {
     assert.match(html, /styles\.css\?v=20261207-suspension-notice-v2/);
-    assert.match(html, /app\.js\?v=20261210-account-numbers-v1/);
+    assert.match(html, /app\.js\?v=20261210-admin-directory-email-v1/);
   }
 });
 
@@ -83,4 +83,20 @@ test('customer admin detail retains delete, suspend, date editing and pending ap
   assert.match(appJs, /data-save-effective-date=/);
   assert.match(appJs, /data-approve-pending-transaction=/);
   assert.match(appJs, /data-approve-international=/);
+});
+
+test('password reset emails link directly to the customer login recovery screen', () => {
+  const resetService = fs.readFileSync(path.join(root, 'src/modules/auth/password-reset.service.js'), 'utf8');
+  assert.match(resetService, /appBaseUrl\}\/login\?resetToken=/);
+  assert.match(appJs, /resetToken&&!staffPage[\s\S]*?authScreen\('reset'\)/);
+});
+
+test('Super Admin has a protected administrator directory and email delivery test', () => {
+  const adminRoutes = fs.readFileSync(path.join(root, 'src/modules/admin/admin.routes.js'), 'utf8');
+  const mailer = fs.readFileSync(path.join(root, 'src/services/mailer.js'), 'utf8');
+  assert.match(loginHtml, /data-view="staff-admins"/);
+  assert.match(appJs, /api\('\/admin\/staff'\)/);
+  assert.match(adminRoutes, /adminRouter\.get\('\/staff'[\s\S]*?isSuperAdmin\(req\.staff\)/);
+  assert.match(adminRoutes, /adminRouter\.post\('\/email\/test'[\s\S]*?sendMail/);
+  assert.match(mailer, /template === 'system-test'/);
 });
