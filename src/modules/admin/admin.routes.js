@@ -4,7 +4,7 @@ import { query, withTx } from '../../database/pool.js';
 import { requirePermission, requireStaff } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { audit, notify } from '../../services/audit.js';
-import { sendTransactionEmail } from '../../services/transaction-email.js';
+import { sendTransactionEmail } from '../../services/transaction-email.js';\nimport { sendMail } from '../../services/mailer.js';
 import { badRequest, forbidden, notFound, conflict } from '../../utils/errors.js';
 import { formatDb } from '../../utils/money.js';
 import { getBalances, lockCustomerAccounts, publicBalances, ensureSystemAccount, createFinancialTransaction, postJournal } from '../ledger/ledger.service.js';
@@ -14,7 +14,29 @@ import { hashSecret, openCustomerAccount } from '../auth/auth.service.js';
 export const adminRouter = Router();
 adminRouter.use(requireStaff);
 
-const page = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50), offset: z.coerce.number().int().min(0).default(0) });
+const page = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50), offset: z.coerce.number().int().min(0).default(0) });\n
+const isSuperAdmin = (staff) => staff.roleCodes?.has('super_admin');
+adminRouter.get('/email/status', async (req, res) => {
+  if (!isSuperAdmin(req.staff)) throw forbidden('Only the Super Admin can inspect email delivery settings');
+  res.json({
+    configured: Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL),
+    apiKeyConfigured: Boolean(process.env.RESEND_API_KEY),
+    senderConfigured: Boolean(process.env.RESEND_FROM_EMAIL),
+    appUrlConfigured: Boolean(process.env.APP_BASE_URL && process.env.APP_BASE_URL.startsWith('https://')),
+    sender: process.env.RESEND_FROM_EMAIL || null,
+    appUrl: process.env.APP_BASE_URL || null
+  });
+});
+adminRouter.post('/email/test', async (req, res) => {
+  if (!isSuperAdmin(req.staff)) throw forbidden('Only the Super Admin can send an email delivery test');
+  const result = await sendMail({ to: req.staff.email, template: 'system-test' });
+  res.status(result.sent ? 200 : 503).json({
+    sent: result.sent,
+    reason: result.reason || null,
+    message: result.sent ? 'Test email sent to your staff email address.' : 'Email delivery failed. Check the Resend settings and server logs.'
+  });
+});
+
 
 // Customer identities and their first account are created by authorized staff only.
 const createCustomerSchema = z.object({
@@ -77,6 +99,25 @@ adminRouter.post('/customers/:id/accounts', requirePermission('customers.create'
     });
     res.status(201).json({ account });
   });
+
+// Super Admin directory: show every administrator and assigned role without exposing credentials.
+adminRouter.get('/staff', async (req, res) => {
+  if (!isSuperAdmin(req.staff)) throw forbidden('Only the Super Admin can view the administrator directory');
+  const { rows } = await query(`
+    SELECT s.id, s.email, s.full_name, s.status, s.created_at,
+           COALESCE(array_agg(DISTINCT r.code) FILTER (WHERE r.code IS NOT NULL), ARRAY[]::text[]) AS roles,
+           creator.full_name AS created_by_name,
+           creator.email AS created_by_email
+      FROM staff_users s
+      LEFT JOIN staff_role_assignments a ON a.staff_id = s.id
+      LEFT JOIN roles r ON r.id = a.role_id
+      LEFT JOIN staff_users creator ON creator.id = a.granted_by
+     GROUP BY s.id, creator.full_name, creator.email
+     ORDER BY s.created_at DESC, s.email ASC
+     LIMIT 500
+  `);
+  res.json({ staff: rows });
+});
 
 // Only a Super Admin may create staff/admin identities. The app cannot create another Super Admin.
 adminRouter.post('/staff', async (req, res) => {
