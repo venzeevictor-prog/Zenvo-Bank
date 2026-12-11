@@ -123,9 +123,9 @@ export async function loginCustomer({ email, password }, ip, ua) {
     return { supportOnly:true, suspensionReason, user:{id:user.id,email:user.email,status:user.status,suspensionReason}, session };
   }
   if (user.status !== 'active' && user.status !== 'pending_verification') throw unauthorized('This account is unavailable. Contact support for assistance.');
-  const { createLoginChallenge } = await import('./login-otp.service.js');
-  const challenge = await createLoginChallenge(user, ip, ua);
-  return { user: { id: user.id, email: user.email, status: user.status }, ...challenge };
+  const session = await createSession('customer', user.id, ip, ua, config.sessionTtlHours);
+  await query("INSERT INTO audit_logs (actor_type, actor_id, action, ip) VALUES ('customer',$1,'customer.login',$2)", [user.id, ip]);
+  return { user: { id: user.id, email: user.email, status: user.status, must_change_password: Boolean(user.must_change_password) }, session };
 }
 
 export async function loginStaff({ email, password }, ip, ua) {
