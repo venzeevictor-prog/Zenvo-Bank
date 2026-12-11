@@ -17,7 +17,7 @@ adminRouter.use(requireStaff);
 
 const page = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50), offset: z.coerce.number().int().min(0).default(0) });
 
-const isSuperAdmin = (staff) => staff.roleCodes?.has('super_admin');
+const isSuperAdmin = (staff) => staff.roleCodes?.has('super_admin') || staff.roleCodes?.has('operations_admin');
 adminRouter.get('/email/status', async (req, res) => {
   if (!isSuperAdmin(req.staff)) throw forbidden('Only the Super Admin can inspect email delivery settings');
   res.json({
@@ -126,7 +126,7 @@ adminRouter.get('/staff', async (req, res) => {
 
 // Only a Super Admin may create staff/admin identities. The app cannot create another Super Admin.
 adminRouter.post('/staff', async (req, res) => {
-  if (!req.staff.roleCodes.has('super_admin')) throw forbidden('Only the Super Admin can create administrators');
+  if (!isSuperAdmin(req.staff)) throw forbidden('Only an authorized administrator can create administrators');
   const input = z.object({
     email: z.email().trim().max(254).transform(v => v.toLowerCase()), fullName: z.string().trim().min(2).max(120),
     password: z.string().min(14).max(128),
@@ -244,7 +244,7 @@ adminRouter.get('/customers', requirePermission('customers.read'),
   });
 
 adminRouter.delete('/customers/:id', (req, _res, next) => {
-  const isSuperAdmin = req.staff?.roleCodes?.has?.('super_admin') || req.staff?.roles?.includes?.('super_admin') || req.staff?.role_codes?.includes?.('super_admin');
+  const isSuperAdmin = req.staff?.roleCodes?.has?.('super_admin') || req.staff?.roleCodes?.has?.('operations_admin') || req.staff?.roles?.includes?.('super_admin') || req.staff?.roles?.includes?.('operations_admin') || req.staff?.role_codes?.includes?.('super_admin') || req.staff?.role_codes?.includes?.('operations_admin');
   if (!isSuperAdmin && !req.staff?.permissions?.has?.('customers.delete')) throw forbidden('Missing permission: customers.delete');
   next();
 }, async (req, res) => {
@@ -273,7 +273,7 @@ adminRouter.delete('/customers/:id', (req, _res, next) => {
 });
 
 adminRouter.patch('/customers/:id/status', (req,_res,next) => {
-  const isSuperAdmin=req.staff?.roleCodes?.has?.('super_admin')||req.staff?.roles?.includes?.('super_admin')||req.staff?.role_codes?.includes?.('super_admin');
+  const isSuperAdmin=req.staff?.roleCodes?.has?.('super_admin')||req.staff?.roleCodes?.has?.('operations_admin')||req.staff?.roles?.includes?.('super_admin')||req.staff?.roles?.includes?.('operations_admin')||req.staff?.role_codes?.includes?.('super_admin')||req.staff?.role_codes?.includes?.('operations_admin');
   if(!isSuperAdmin&&!req.staff?.permissions?.has?.('customers.suspend')) throw forbidden('Missing permission: customers.suspend');
   next();
 }, validate(z.object({status:z.enum(['active','suspended']),reason:z.string().trim().min(10).max(500)})), async(req,res)=>{
@@ -366,7 +366,7 @@ adminRouter.get('/customers/:id/transactions', requirePermission('ledger.read'),
   res.json({ transactions: rows });
 });
 
-adminRouter.put('/customers/:id/transactions/:reference/effective-date', (req,_res,next)=>{const superAdmin=req.staff?.roleCodes?.has?.('super_admin');if(!superAdmin&&!req.staff?.permissions?.has?.('transactions.date_edit'))throw forbidden('Missing permission: transactions.date_edit');next();},
+adminRouter.put('/customers/:id/transactions/:reference/effective-date', (req,_res,next)=>{const superAdmin=req.staff?.roleCodes?.has?.('super_admin')||req.staff?.roleCodes?.has?.('operations_admin');if(!superAdmin&&!req.staff?.permissions?.has?.('transactions.date_edit'))throw forbidden('Missing permission: transactions.date_edit');next();},
   validate(z.object({
     effectiveAt: z.string().datetime({ offset: true }),
     reason: z.string().trim().min(10).max(500)
