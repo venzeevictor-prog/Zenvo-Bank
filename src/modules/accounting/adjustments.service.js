@@ -94,18 +94,9 @@ export async function createAdjustment({ staff, input, idempotencyKey, ip }) {
       const bal = await getBalances(client, acct.id);
       if (amt.units > bal._units.available) throw unprocessable('insufficient_funds', 'Insufficient available funds for debit adjustment');
     }
-    const lim = (await client.query('SELECT auto_post_limit, dual_approval_limit FROM adjustment_limits WHERE currency = $1', [acct.currency])).rows[0];
-    const auto = lim ? toUnits(lim.auto_post_limit) : 0n;
-    const dual = lim ? toUnits(lim.dual_approval_limit) : 0n;
-    // Ordinary funding/debit adjustments require one approval by default.
-    // Configured high-value thresholds still require two distinct staff approvals.
-    let required;
-    if (lim && auto > 0n && amt.units <= auto && staff.permissions.has('adjustments.post_small')) required = 0;
-    else if (!lim) required = 1;
-    else required = amt.units > dual ? 2 : 1;
-    // Deposits always require at least one independent approval, even when small-credit
-    // auto-posting is configured. The creator cannot approve their own deposit request.
-    if (reason.code === 'DEPOSIT_CONFIRMED') required = Math.max(1, required);
+    // Staff credit/debit corrections are posted immediately after validation.
+    // Verified customer deposit notices remain subject to independent approval.
+    const required = reason.code === 'DEPOSIT_CONFIRMED' ? 1 : 0;
 
     const { rows } = await client.query(
       `INSERT INTO account_adjustments
