@@ -42,9 +42,7 @@ export class Client {
 }
 
 export async function loginWithOtp(client, email, password = PASSWORD) {
-  const challenge = await client.post('/api/v1/auth/login', { email, password });
-  if (challenge.status !== 200 || !challenge.body.otpRequired || !challenge.body.devOtp) return challenge;
-  return client.post('/api/v1/auth/login/otp/verify', { challengeId: challenge.body.challengeId, otp: challenge.body.devOtp });
+  return client.post('/api/v1/auth/login', { email, password });
 }
 
 export async function registerCustomer(base, { country = 'NG', verify = true, pin = true } = {}) {
@@ -62,9 +60,7 @@ export async function registerCustomer(base, { country = 'NG', verify = true, pi
     return { userId: user.id, account: { ...account, status: 'active' } };
   });
   const login = await client.post('/api/v1/auth/login', { email, password: PASSWORD });
-  if (login.status !== 200 || !login.body.otpRequired || !login.body.devOtp) throw new Error('login OTP challenge failed ' + JSON.stringify(login.body));
-  const verified = await client.post('/api/v1/auth/login/otp/verify', { challengeId: login.body.challengeId, otp: login.body.devOtp });
-  if (verified.status !== 200) throw new Error('login OTP verification failed ' + JSON.stringify(verified.body));
+  if (login.status !== 200 || !login.body.user) throw new Error('customer password login failed ' + JSON.stringify(login.body));
   if (pin) await client.post('/api/v1/me/pin', { password: PASSWORD, pin: PIN });
   return { client, email, userId: created.userId, account: created.account };
 }
