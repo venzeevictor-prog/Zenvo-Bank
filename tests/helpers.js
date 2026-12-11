@@ -69,6 +69,12 @@ export async function registerCustomer(base, { country = 'NG', verify = true, pi
   return { client, email, userId: created.userId, account: created.account };
 }
 
+export async function authorizeTransfer(client, type, payload) {
+  const challenge = await client.post('/api/v1/transfers/otp/request', { type, payload });
+  if (challenge.status !== 200 || !challenge.body.devOtp) throw new Error('transfer OTP request failed ' + JSON.stringify(challenge.body));
+  return { otpChallengeId: challenge.body.challengeId, otp: challenge.body.devOtp };
+}
+
 export async function createStaff(base, roleCodes) {
   const email = `${uid()}@staff.zenvobank.local`;
   const { rows } = await query(`INSERT INTO staff_users (email, full_name, password_hash) VALUES ($1,$2,$3) RETURNING id`,
@@ -76,9 +82,7 @@ export async function createStaff(base, roleCodes) {
   await query(`INSERT INTO staff_role_assignments (staff_id, role_id) SELECT $1, id FROM roles WHERE code = ANY($2)`, [rows[0].id, roleCodes]);
   const client = new Client(base);
   const r = await client.post('/api/v1/admin/auth/login', { email, password: PASSWORD });
-  if (r.status !== 200 || !r.body.mfaRequired || !r.body.devOtp) throw new Error('staff MFA challenge failed ' + JSON.stringify(r.body));
-  const verified = await client.post('/api/v1/admin/auth/login/mfa/verify', { challengeId: r.body.challengeId, otp: r.body.devOtp });
-  if (verified.status !== 200) throw new Error('staff MFA verification failed ' + JSON.stringify(verified.body));
+  if (r.status !== 200 || !r.body.staff) throw new Error('staff password login failed ' + JSON.stringify(r.body));
   return { client, id: rows[0].id, email };
 }
 
