@@ -55,6 +55,23 @@ test('CSRF: state-changing authenticated requests need the matching token', asyn
   assert.equal((await client.post('/api/v1/me/pin', { password: PASSWORD, pin: '482916' })).status, 204);
 });
 
+test('transaction PIN verification endpoint accepts only the correct customer PIN', async () => {
+  const { client } = await registerCustomer(srv.base);
+  const wrong = await client.post('/api/v1/me/pin/verify', { pin: '000000' });
+  assert.equal(wrong.status, 403);
+  assert.equal(wrong.body.error.code, 'invalid_pin');
+  const correct = await client.post('/api/v1/me/pin/verify', { pin: '482916' });
+  assert.equal(correct.status, 200);
+  assert.equal(correct.body.verified, true);
+});
+
+test('transaction PIN verification requires a PIN to be configured', async () => {
+  const { client } = await registerCustomer(srv.base, { pin: false });
+  const result = await client.post('/api/v1/me/pin/verify', { pin: '482916' });
+  assert.equal(result.status, 403);
+  assert.equal(result.body.error.code, 'pin_not_set');
+});
+
 test('PIN: weak PINs refused, wrong PIN locks after 5 tries, PIN stored hashed', async () => {
   const { client, userId, account } = await registerCustomer(srv.base, { pin: false });
   assert.equal((await client.post('/api/v1/me/pin', { password: PASSWORD, pin: '111111' })).body.error.code, 'weak_pin');
