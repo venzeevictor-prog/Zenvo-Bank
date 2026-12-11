@@ -18,13 +18,14 @@ transfersRouter.post('/internal/lookup', validate(z.object({ identifier: z.strin
   res.json(await lookupRecipient(req.validated.identifier));
 });
 
-const schema = z.object({
+const internalPayloadSchema = z.object({
   sourceAccountId: z.uuid(),
   recipientIdentifier: z.string().regex(/^\d{10}$/),
   amount: z.string().regex(/^\d+(\.\d+)?$/),
   note: z.string().max(140).optional(),
-  pin: z.string().regex(/^\d{6}$/),
+
 });
+const schema = internalPayloadSchema.extend({ otpChallengeId: z.string().min(20).max(200), otp: z.string().regex(/^\d{6}$/) });
 transfersRouter.post('/internal', validate(schema), async (req, res) => {
   const key = req.get('idempotency-key');
   if (!key || key.length < 8 || key.length > 100) throw badRequest('idempotency_key_required', 'Idempotency-Key header (8-100 chars) is required');
@@ -35,7 +36,7 @@ transfersRouter.post('/internal', validate(schema), async (req, res) => {
 });
 
 
-const internationalSchema = z.object({
+const internationalPayloadSchema = z.object({
   sourceAccountId: z.uuid(),
   beneficiaryName: z.string().trim().min(2).max(140),
   iban: z.string().trim().min(15).max(34).regex(/^[A-Za-z0-9 ]+$/),
@@ -45,7 +46,15 @@ const internationalSchema = z.object({
   destinationCurrency: z.string().length(3).transform(v=>v.toUpperCase()),
   amount: z.string().regex(/^\d+(\.\d+)?$/),
   purpose: z.string().trim().min(3).max(500),
-  pin: z.string().regex(/^\d{6}$/),
+
+});
+const internationalSchema = internationalPayloadSchema.extend({ otpChallengeId: z.string().min(20).max(200), otp: z.string().regex(/^\d{6}$/) });
+transfersRouter.post('/otp/request', validate(z.object({ type:z.enum(['internal','international']), payload:z.record(z.string(),z.unknown()) })), async(req,res)=>{
+  const type=req.validated.type;
+  const payload=(type==='internal'?internalPayloadSchema:internationalPayloadSchema).parse(req.validated.payload);
+  const account=(await query("SELECT id FROM customer_accounts WHERE id=$1 AND user_id=$2 AND status='active'",[payload.sourceAccountId,req.user.id])).rows[0];
+  if(!account) throw notFound('Source account not found');
+  res.json(await requestTransferOtp(req.user,type,payload,req.ip));
 });
 transfersRouter.get('/international', async(req,res)=>{
   const {rows}=await query(`SELECT id,beneficiary_name,bank_name,bank_country,destination_currency,source_amount,source_currency,purpose,status,created_at
