@@ -7,7 +7,7 @@ import { validate } from '../../middleware/validate.js';
 import { badRequest, conflict, notFound, unprocessable } from '../../utils/errors.js';
 import { formatDb } from '../../utils/money.js';
 import { getBalances, publicBalances } from '../ledger/ledger.service.js';
-import { setPin } from '../auth/auth.service.js';
+import { setPin, verifyPin } from '../auth/auth.service.js';
 import * as passwordReset from '../auth/password-reset.service.js';
 import { audit } from '../../services/audit.js';
 
@@ -75,6 +75,11 @@ customerRouter.put('/me/profile-photo', express.raw({ type: '*/*', limit: '3mb' 
 customerRouter.post('/me/pin', validate(z.object({ password: z.string().min(1), pin: z.string().regex(/^\d{6}$/) })), async (req, res) => {
   await setPin(req.user.id, req.validated.password, req.validated.pin);
   res.status(204).end();
+});
+
+customerRouter.post('/me/pin/verify', validate(z.object({ pin: z.string().regex(/^\\d{6}$/) })), async (req, res) => {
+  await verifyPin(req.user.id, req.validated.pin);
+  res.json({ verified: true });
 });
 
 customerRouter.get('/accounts', async (req, res) => {
