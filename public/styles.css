@@ -757,3 +757,7 @@ input,select,textarea,button{max-width:100%}
 .transfer-pin-continue{max-width:290px;margin:0 auto;min-height:46px;border-radius:12px}
 .transfer-pin-dialog>.text-btn{margin-top:8px}
 @media(max-width:480px){.transfer-pin-backdrop{padding:0;align-items:end}.transfer-pin-dialog{width:100%;max-height:min(88dvh,680px);padding:22px 22px max(18px,env(safe-area-inset-bottom));border-radius:22px 22px 0 0}.transfer-pin-keypad button{height:45px}}
+
+
+/* Debit amounts are consistently red in customer transaction history, including dark mode. */
+.table td.debit{color:#dc3545!important}
