@@ -131,9 +131,9 @@ export async function loginCustomer({ email, password }, ip, ua) {
 export async function loginStaff({ email, password }, ip, ua) {
   const staff = await authenticate('staff_users', email, password);
   if (staff.status !== 'active') throw unauthorized('Invalid email or password');
-  const { createStaffLoginChallenge } = await import('./staff-mfa.service.js');
-  const challenge = await createStaffLoginChallenge(staff, ip, ua);
-  return { staff: { id: staff.id, email: staff.email, full_name: staff.full_name }, ...challenge };
+  const session = await createSession('staff', staff.id, ip, ua, config.staffSessionTtlHours);
+  await query("INSERT INTO audit_logs (actor_type,actor_id,action,ip) VALUES ('staff',$1,'staff.login',$2)", [staff.id, ip]);
+  return { staff: { id: staff.id, email: staff.email, full_name: staff.full_name }, session };
 }
 
 export const logout = (sessionId) => query('UPDATE user_sessions SET revoked_at = now() WHERE id = $1', [sessionId]);
