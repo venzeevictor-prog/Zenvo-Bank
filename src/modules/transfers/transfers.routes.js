@@ -8,6 +8,7 @@ import { audit, notify } from '../../services/audit.js';
 import { sendTransactionEmail } from '../../services/transaction-email.js';
 import { parseAmount } from '../../utils/money.js';
 import { requestTransferOtp, consumeTransferOtp } from './transfer-otp.service.js';
+import { verifyPin } from '../auth/auth.service.js';
 import { internalTransfer, lookupRecipient } from './internal.service.js';
 import { createFinancialTransaction, ensureSystemAccount, getBalances, lockCustomerAccounts, postJournal } from '../ledger/ledger.service.js';
 
@@ -25,11 +26,12 @@ const internalPayloadSchema = z.object({
   note: z.string().max(140).optional(),
 
 });
-const schema = internalPayloadSchema.extend({ otpChallengeId: z.string().min(20).max(200), otp: z.string().regex(/^\d{6}$/) });
+const schema = internalPayloadSchema.extend({ pin: z.string().regex(/^\d{6}$/), otpChallengeId: z.string().min(20).max(200), otp: z.string().regex(/^\d{6}$/) });
 transfersRouter.post('/internal', validate(schema), async (req, res) => {
   const key = req.get('idempotency-key');
   if (!key || key.length < 8 || key.length > 100) throw badRequest('idempotency_key_required', 'Idempotency-Key header (8-100 chars) is required');
-  const { otpChallengeId, otp, ...rest } = req.validated;
+  const { otpChallengeId, otp, pin, ...rest } = req.validated;
+  await verifyPin(req.user.id, pin);
   await consumeTransferOtp(req.user.id, 'internal', rest, otpChallengeId, otp, req.ip);
   const result = await internalTransfer({ user: req.user, ...rest, idempotencyKey: key, ip: req.ip });
   res.status(result.replayed ? 200 : 201).json(result);
@@ -48,7 +50,7 @@ const internationalPayloadSchema = z.object({
   purpose: z.string().trim().min(3).max(500),
 
 });
-const internationalSchema = internationalPayloadSchema.extend({ otpChallengeId: z.string().min(20).max(200), otp: z.string().regex(/^\d{6}$/) });
+const internationalSchema = internationalPayloadSchema.extend({ pin: z.string().regex(/^\d{6}$/), otpChallengeId: z.string().min(20).max(200), otp: z.string().regex(/^\d{6}$/) });
 transfersRouter.post('/otp/request', validate(z.object({ type:z.enum(['internal','international']), payload:z.record(z.string(),z.unknown()) })), async(req,res)=>{
   const type=req.validated.type;
   const payload=(type==='internal'?internalPayloadSchema:internationalPayloadSchema).parse(req.validated.payload);
@@ -64,7 +66,8 @@ transfersRouter.get('/international', async(req,res)=>{
 transfersRouter.post('/international', validate(internationalSchema), async(req,res)=>{
   const key=req.get('idempotency-key');
   if(!key||key.length<8||key.length>100) throw badRequest('idempotency_key_required','Idempotency-Key header (8-100 chars) is required');
-  const {otpChallengeId,otp,...input}=req.validated;
+  const {otpChallengeId,otp,pin,...input}=req.validated;
+  await verifyPin(req.user.id,pin);
   await consumeTransferOtp(req.user.id,'international',input,otpChallengeId,otp,req.ip);
   const iban=input.iban.replace(/\\s+/g,'').toUpperCase();
   const swift=(input.swiftCode||'').replace(/\\s+/g,'').toUpperCase()||null;
