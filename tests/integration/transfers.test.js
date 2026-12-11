@@ -5,9 +5,9 @@ import { startServer, registerCustomer, createStaff, setLimits, fund, PIN, uid, 
 
 let srv, staff, a, b;
 const send = async (from, to, amount, over = {}, key = uid()) => {
-  const payload = { sourceAccountId: from.account.id, recipientIdentifier: to.account.public_identifier, amount, ...(over.note ? {note:over.note} : {}) };
-  const authorization = await authorizeTransfer(from.client, 'internal', payload);
-  return from.client.post('/api/v1/transfers/internal', { ...payload, ...authorization, ...(over.otp ? {otp:over.otp} : {}) }, { 'idempotency-key': key });
+  const payload = { sourceAccountId: from.account.id, recipientIdentifier: to.account.public_identifier, amount, ...(over.note ? { note: over.note } : {}) };
+  const auth = await authorizeTransfer(from.client, 'internal', payload);
+  return from.client.post('/api/v1/transfers/internal', { ...payload, ...auth, ...(over.otp ? { otp: over.otp } : {}) }, { 'idempotency-key': key });
 };
 before(async () => {
   srv = await startServer(); await setLimits('NGN', '1000000', '5000000');
@@ -39,8 +39,8 @@ test('internal transfer debits sender and credits recipient atomically with noti
   assert.equal((await b.client.get('/api/v1/notifications')).body.notifications.some(n => n.title === 'Money received'), true);
 });
 
-test('transfer guards: PIN, funds, validation, same account, cross-currency, missing key', async () => {
-  assert.equal((await send(a, b, '1.00', { pin: '000001' })).body.error.code, 'invalid_pin');
+test('transfer guards: OTP, funds, validation, same account, cross-currency and missing key', async () => {
+  assert.equal((await send(a, b, '1.00', { otp: '000001' })).body.error.code, 'unauthorized');
   assert.equal((await send(a, b, '99999.00')).body.error.code, 'insufficient_funds');
   assert.equal((await send(a, b, '0')).status, 422);
   assert.equal((await send(a, b, '1.005')).body.error.code, 'amount_precision');
@@ -48,48 +48,45 @@ test('transfer guards: PIN, funds, validation, same account, cross-currency, mis
   assert.equal((await send(a, { account: { public_identifier: '0000000000' } }, '1.00')).status, 404);
   const usd = await registerCustomer(srv.base, { country: 'US' });
   assert.equal((await send(a, usd, '1.00')).body.error.code, 'cross_currency_unsupported');
-  const nokey = await a.client.post('/api/v1/transfers/internal', { sourceAccountId: a.account.id, recipientIdentifier: b.account.public_identifier, amount: '1.00', pin: PIN });
+  const payload = { sourceAccountId:a.account.id, recipientIdentifier:b.account.public_identifier, amount:'1.00' };
+  const auth = await authorizeTransfer(a.client, 'internal', payload);
+  const nokey = await a.client.post('/api/v1/transfers/internal', { ...payload, ...auth });
   assert.equal(nokey.body.error.code, 'idempotency_key_required');
-  const nopin = await registerCustomer(srv.base, { pin: false });
-  assert.equal((await send(nopin, a, '1.00', { pin: PIN })).body.error.code, 'pin_not_set');
-  assert.equal((await balanceOf(a.client, a.account.id)).ledger_balance, '749.25', 'failed attempts moved nothing');
+  const noPinAccount = await registerCustomer(srv.base, { pin: false });
+  assert.equal((await send(noPinAccount, a, '1.00')).status, 201, 'email OTP authorizes transfers without a separate transaction PIN');
+  assert.equal((await balanceOf(a.client, a.account.id)).ledger_balance, '750.25');
 });
 
 test('international transfer immediately debits the source ledger while the request remains pending', async () => {
   const key=uid();
-  const response=await a.client.post('/api/v1/transfers/international',{
-    sourceAccountId:a.account.id,beneficiaryName:'Test Beneficiary',iban:'GB82WEST12345698765432',
-    swiftCode:'',bankName:'Test Bank',bankCountry:'GB',destinationCurrency:'GBP',
-    amount:'125.50',purpose:'Supplier payment',pin:PIN
-  },{'idempotency-key':key});
+  const payload={sourceAccountId:a.account.id,beneficiaryName:'Test Beneficiary',iban:'GB82WEST12345698765432',
+    swiftCode:'',bankName:'Test Bank',bankCountry:'GB',destinationCurrency:'GBP',amount:'125.50',purpose:'Supplier payment'};
+  const authorization=await authorizeTransfer(a.client,'international',payload);
+  const response=await a.client.post('/api/v1/transfers/international',{...payload,...authorization},{'idempotency-key':key});
   assert.equal(response.status,201);
   assert.equal(response.body.request.status,'pending');
   assert.equal(response.body.transaction.status,'pending');
-  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'623.75');
+  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'624.75');
   const history=await a.client.get(`/api/v1/accounts/${a.account.id}/transactions`);
   assert.equal(history.body.transactions[0].direction,'debit');
   assert.equal(history.body.transactions[0].amount,'125.50');
-  const replay=await a.client.post('/api/v1/transfers/international',{
-    sourceAccountId:a.account.id,beneficiaryName:'Test Beneficiary',iban:'GB82WEST12345698765432',
-    swiftCode:'',bankName:'Test Bank',bankCountry:'GB',destinationCurrency:'GBP',
-    amount:'125.50',purpose:'Supplier payment',pin:PIN
-  },{'idempotency-key':key});
+  const replayAuthorization=await authorizeTransfer(a.client,'international',payload);
+  const replay=await a.client.post('/api/v1/transfers/international',{...payload,...replayAuthorization},{'idempotency-key':key});
   assert.equal(replay.status,200);
-  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'623.75','idempotent replay must not debit twice');
+  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'624.75','idempotent replay must not debit twice');
   const rejected=await staff.client.post(`/api/v1/admin/international-transfers/${response.body.request.id}/reject`,{reason:'Beneficiary bank details could not be verified'});
   assert.equal(rejected.status,200);
   assert.equal(rejected.body.status,'rejected');
-  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'749.25','rejection must return the pending debit');
+  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'750.25','rejection must return the pending debit');
   assert.equal((await a.client.get('/api/v1/accounts/'+a.account.id+'/transactions')).body.transactions[0].direction,'credit');
 });
 test('international transfer rejects insufficient funds without creating a pending debit', async () => {
-  const response=await a.client.post('/api/v1/transfers/international',{
-    sourceAccountId:a.account.id,beneficiaryName:'Test Beneficiary',iban:'GB82WEST12345698765432',
-    bankName:'Test Bank',bankCountry:'GB',destinationCurrency:'GBP',
-    amount:'999999.00',purpose:'Supplier payment',pin:PIN
-  },{'idempotency-key':uid()});
+  const payload={sourceAccountId:a.account.id,beneficiaryName:'Test Beneficiary',iban:'GB82WEST12345698765432',
+    bankName:'Test Bank',bankCountry:'GB',destinationCurrency:'GBP',amount:'999999.00',purpose:'Supplier payment'};
+  const authorization=await authorizeTransfer(a.client,'international',payload);
+  const response=await a.client.post('/api/v1/transfers/international',{...payload,...authorization},{'idempotency-key':uid()});
   assert.equal(response.body.error.code,'insufficient_funds');
-  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'749.25');
+  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'750.25');
 });
 test('restricted or unverified accounts cannot send or receive', async () => {
   const unverified = await registerCustomer(srv.base, { verify: false });
