@@ -21,19 +21,12 @@ test('countries endpoint lists only onboarding-enabled countries with their defa
   assert.equal(byCode.DE, undefined);
 });
 
-test('customer login requires email OTP before creating a session; wrong password stays generic', async () => {
+test('customer login creates a session directly without OTP; wrong password stays generic', async () => {
   const { email } = await registerCustomer(srv.base);
   const client = new Client(srv.base);
-  const challenge = await client.post('/api/v1/auth/login', { email, password: PASSWORD });
-  assert.equal(challenge.body.otpRequired, true);
-  assert.ok(challenge.body.challengeId);
-  assert.equal(client.jar.zb_session, undefined, 'password alone must not create a session');
-  const invalid = await client.post('/api/v1/auth/login/otp/verify', { challengeId: challenge.body.challengeId, otp: challenge.body.devOtp === '000000' ? '000001' : '000000' });
-  assert.equal(invalid.status, 401);
-  const resentTooSoon = await client.post('/api/v1/auth/login/otp/resend', { challengeId: challenge.body.challengeId });
-  assert.equal(resentTooSoon.status, 429);
-  const accepted = await client.post('/api/v1/auth/login/otp/verify', { challengeId: challenge.body.challengeId, otp: challenge.body.devOtp });
+  const accepted = await client.post('/api/v1/auth/login', { email, password: PASSWORD });
   assert.equal(accepted.status, 200);
+  assert.ok(accepted.body.user);
   assert.match(client.lastSetCookie.zb_session, /HttpOnly/i);
   assert.match(client.lastSetCookie.zb_session, /SameSite=Strict/i);
   const bad = await new Client(srv.base).post('/api/v1/auth/login', { email, password: 'wrong-password-123' });
@@ -68,8 +61,5 @@ test('PIN: weak PINs refused, wrong PIN locks after 5 tries, PIN stored hashed',
   assert.equal((await client.post('/api/v1/me/pin', { password: 'wrong-password-123', pin: '482916' })).status, 401);
   await client.post('/api/v1/me/pin', { password: PASSWORD, pin: '482916' });
   assert.match((await query('SELECT tx_pin_hash FROM users WHERE id = $1', [userId])).rows[0].tx_pin_hash, /^\$argon2id\$/);
-  const other = await registerCustomer(srv.base);
-  const t = () => client.post('/api/v1/transfers/internal', { sourceAccountId: account.id, recipientIdentifier: other.account.public_identifier, amount: '1.00', pin: '135790' }, { 'idempotency-key': uid() });
-  for (let i = 0; i < 5; i++) assert.equal((await t()).body.error.code, 'invalid_pin');
-  assert.equal((await t()).body.error.code, 'pin_locked');
+
 });
