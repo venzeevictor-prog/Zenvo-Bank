@@ -20,8 +20,9 @@ test('shared shell tolerates the homepage element being absent on the separate l
 });
 
 test('staff login does not show an OTP challenge', () => {
-  assert.match(appJs, /api\\('\/admin\/auth\/login'[\\s\\S]*?api\\('\/admin\/auth\/me'\\)/);
-  assert.doesNotMatch(appJs, /staffMfaForm\\.id='staff-mfa'/);
+  assert.ok(appJs.includes("api('/admin/auth/login'"));
+  assert.ok(appJs.includes("S.staff=await api('/admin/auth/me')"));
+  assert.ok(!appJs.includes("staffMfaForm.id='staff-mfa'"));
 });
 
 test('Transfers screen uses the delegated collection handler without calling forEach on a single element', () => {
@@ -39,8 +40,8 @@ test('static HTML, JavaScript and CSS assets are not cached across deployments',
 
 test('customer and staff login pages request versioned transfer UI assets', () => {
   for (const html of [loginHtml, fs.readFileSync(path.join(root, 'public/staff-login.html'), 'utf8')]) {
-    assert.match(html, /styles\.css\?v=20261207-suspension-notice-v2/);
-    assert.match(html, /app\.js\?v=20261210-admin-directory-email-v1/);
+    assert.match(html, /styles\.css\?v=20261211-transfer-otp-v1/);
+    assert.match(html, /app\.js\?v=20261211-transfer-otp-v1/);
   }
 });
 
