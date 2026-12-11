@@ -94,7 +94,7 @@ async function accountsView(){
   input.focus();
  });
 }
-function transfersView(){
+async function transfersView(){
  const history=await api('/transfers/international').catch(()=>({requests:[]}));
  const requests=history.requests||[];
  const requestRows=requests.length?'<div class="table-wrap"><table class="table"><thead><tr><th>Beneficiary</th><th>Destination</th><th>Amount</th><th>Status</th></tr></thead><tbody>'+requests.map(x=>'<tr><td>'+esc(x.beneficiary_name)+'<div class="sub-cell">'+esc(x.bank_name)+' · '+esc(x.bank_country)+'</div></td><td>'+esc(x.destination_currency)+'</td><td>'+esc(money(x.source_amount,x.source_currency))+'</td><td><span class="tag">'+esc(x.status.replaceAll('_',' '))+'</span></td></tr>').join('')+'</tbody></table></div>':empty();
