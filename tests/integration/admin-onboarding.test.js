@@ -27,7 +27,7 @@ test('authorized admin provisions customer and active bank account; first login 
   const customer = new Client(srv.base);
   const login = await loginWithOtp(customer, email, PASSWORD);
   assert.equal(login.status, 200);
-  assert.equal(login.body.user.mustChangePassword, true);
+  assert.equal(login.body.user.must_change_password, true);
   assert.equal((await customer.get('/api/v1/me')).status, 403);
   const changed = await customer.post('/api/v1/me/password', {
     currentPassword: PASSWORD, newPassword: 'New-Strong-Customer-Password-28'
