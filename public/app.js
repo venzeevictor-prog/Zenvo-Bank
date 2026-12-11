@@ -88,7 +88,7 @@ async function accountsView(){
   backdrop.innerHTML='<section class="panel transfer-otp-dialog" role="dialog" aria-modal="true" aria-labelledby="transfer-otp-title"><span class="eyebrow">SECURE TRANSFER</span><h2 id="transfer-otp-title">Verify this transfer</h2><p>Enter the six-digit code sent to your registered email. The code is valid for 10 minutes and applies only to these transfer details.</p><form class="form" id="transfer-otp-entry"><label>Email verification code<input name="otp" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required placeholder="000000"></label><button class="primary wide" type="submit">Verify and continue</button><button class="text-btn wide" type="button" data-transfer-otp-cancel>Cancel transfer</button></form></section>';
   $('#view').append(backdrop);
   const form=backdrop.querySelector('#transfer-otp-entry'),input=form.elements.otp;
-  input.addEventListener('input',()=>{input.value=input.value.replace(/\\D/g,'').slice(0,6)});
+  input.addEventListener('input',()=>{input.value=input.value.replace(/\D/g,'').slice(0,6)});
   form.addEventListener('submit',event=>{event.preventDefault();if(!input.checkValidity()){input.reportValidity();return}const otp=input.value.trim();backdrop.remove();resolve({challengeId:challenge.challengeId,otp})});
   backdrop.querySelector('[data-transfer-otp-cancel]').addEventListener('click',()=>{backdrop.remove();resolve(null)});
   input.focus();
