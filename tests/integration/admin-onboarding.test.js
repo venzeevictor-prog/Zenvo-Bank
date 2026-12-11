@@ -74,13 +74,14 @@ test('authorized staff can upload and view a customer profile picture; upload is
   assert.equal(audit, 1);
 });
 
-test('only Super Admin can create staff administrators, and cannot assign another super_admin', async () => {
+test('Operations Admin and Super Admin can create staff administrators, but cannot assign another super_admin', async () => {
   const operations = await createStaff(srv.base, ['operations_admin']);
   const denied = await operations.client.post('/api/v1/admin/staff', {
     email: `${uid()}@staff.zenvobank.local`, fullName: 'Blocked Admin',
     password: 'Long-Admin-Password-28!', role: 'accountant'
   });
-  assert.equal(denied.status, 403);
+  assert.equal(denied.status, 201, JSON.stringify(denied.body));
+  assert.equal(denied.body.role, 'accountant');
 
   const superAdmin = await createStaff(srv.base, ['super_admin']);
   const email = `${uid()}@staff.zenvobank.local`;
