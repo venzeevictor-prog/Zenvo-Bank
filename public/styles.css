@@ -727,3 +727,10 @@ input,select,textarea,button{max-width:100%}
 .password input{width:100%;box-sizing:border-box;padding-right:68px}
 .show-password{z-index:2;min-width:42px;min-height:36px;padding:6px 4px;cursor:pointer;touch-action:manipulation}
 .show-password:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:5px}
+
+.transfer-otp-backdrop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:16px;background:rgba(8,18,38,.62);backdrop-filter:blur(4px)}
+.transfer-otp-dialog{width:min(100%,440px);max-height:calc(100vh - 32px);overflow:auto;padding:clamp(22px,5vw,32px);box-shadow:0 24px 80px rgba(0,0,0,.28)}
+.transfer-otp-dialog h2{margin:10px 0 8px;font-size:1.45rem}
+.transfer-otp-dialog>p{margin:0 0 22px;color:var(--muted,#718096);line-height:1.55}
+.transfer-otp-dialog input[name="otp"]{letter-spacing:.35em;text-align:center;font-size:1.2rem}
+@media(max-width:480px){.transfer-otp-backdrop{padding:12px;align-items:end}.transfer-otp-dialog{border-radius:18px 18px 12px 12px;width:100%;padding:22px}}
