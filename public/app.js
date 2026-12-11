@@ -88,7 +88,7 @@ async function accountsView(){
   const finish=value=>{backdrop.remove();resolve(value)};
   backdrop.querySelectorAll('[data-pin-key]').forEach(key=>key.addEventListener('click',()=>{const k=key.dataset.pinKey;if(k==='⌫')input.value=input.value.slice(0,-1);else if(/^\d$/.test(k)&&input.value.length<6)input.value+=k;paint();error.textContent=''}));
   input.addEventListener('input',()=>{input.value=input.value.replace(/\D/g,'').slice(0,6);paint()});
-  submit.addEventListener('click',()=>{if(input.value.length!==6){error.textContent='Enter all 6 digits.';return}finish(input.value)});
+  submit.addEventListener('click',async()=>{if(input.value.length!==6){error.textContent='Enter all 6 digits.';return}submit.disabled=true;submit.textContent='Verifying…';try{await api('/me/pin/verify',{method:'POST',body:JSON.stringify({pin:input.value})});finish(input.value)}catch(e){error.textContent=e.message||'Incorrect transaction PIN.';input.value='';paint();submit.disabled=false;submit.textContent='Continue'}});
   backdrop.querySelectorAll('[data-pin-cancel]').forEach(button=>button.addEventListener('click',()=>finish(false)));
  });
 }
