@@ -325,6 +325,38 @@ function connectSupportSocket(){
  ws.addEventListener('error',()=>{try{ws.close()}catch{}});
 }
 async function view(name){if(S.suspendedSupportOnly&&name!=='support')name='support';S.view=name;let labels={overview:'Home',accounts:'My accounts',transfers:'Transfers',activity:'Transactions',settings:'Settings','staff-overview':'Operations','staff-customers':'Customers','staff-admins':'Administrators','staff-adjustments':'Adjustments','staff-ledger':'Ledger integrity','staff-support':'Support inbox','staff-international':'International transfers',support:'Support chat'};$('#crumb').textContent=labels[name]||'Overview';$$('.nav').forEach(b=>b.classList.toggle('active',b.dataset.view===name));$('#view').innerHTML='<div class="loading"><i></i><p>Loading workspace…</p></div>';try{if(name.startsWith('staff-')){if(name==='staff-overview')$('#view').innerHTML=staffOverview();if(name==='staff-customers'){$('#view').innerHTML=staffCustomers();await loadCustomerDirectory()}if(name==='staff-admins'){if(!(S.staff?.roles||[]).includes('super_admin'))throw Error('Only the Super Admin can view administrators.');$('#view').innerHTML=staffAdminsView();await loadStaffAdmins()}if(name==='staff-adjustments'){ $('#view').innerHTML=staffAdjustments();await Promise.all([loadAdjustments(),loadAdjustmentReasons()])}if(name==='staff-ledger')$('#view').innerHTML=staffLedger();if(name==='staff-international')$('#view').innerHTML=await staffInternationalTransfers();if(name==='staff-support')$('#view').innerHTML=await supportView(true)}else{if(!S.suspendedSupportOnly)await customerData();if(name==='overview')$('#view').innerHTML=overview();if(name==='accounts')$('#view').innerHTML=await accountsView();if(name==='transfers'){ $('#view').innerHTML=await transfersView(); }if(name==='activity')$('#view').innerHTML=heading('Transactions','A record of credits, debits and account activity.')+'<section class="panel"><div class="panel-head"><div><h2 class="panel-title">Account activity</h2><p class="panel-subtitle">Latest postings for your primary account</p></div><button class="text-btn" id="refresh">Refresh</button></div>'+txTable(S.tx)+'</section>';if(name==='settings'){$('#view').innerHTML=settingsView();await loadSessions()}if(name==='support'){$('#view').innerHTML=await supportView(false);if(S.suspendedSupportOnly){const notice=document.createElement('section');notice.className='panel notice warning suspended-account-notice';notice.setAttribute('role','alert');notice.innerHTML='<h2>Account suspended</h2><p>Your access to banking services has been suspended.</p><p><strong>Reason given:</strong> '+esc(S.suspensionReason||'Please contact support for clarification.')+'</p><p>You can still use this chat to contact ZenvoBank Support.</p>';$('#view').prepend(notice)}}}if((name==='support'||name==='staff-support')&&S.supportId)connectSupportSocket()}catch(e){$('#view').innerHTML='<section class="panel"><div class="notice warning">'+esc(e.message)+'</div><button class="small-btn mt" id="retry">Try again</button></section>';$('#retry').onclick=()=>view(name)}}
+
+// Password visibility controls shared by customer and staff authentication screens.
+function installPasswordVisibility(root=document){
+  root.querySelectorAll('input[type="password"]').forEach(input=>{
+    if(input.closest('.password'))return;
+    const wrapper=document.createElement('div');
+    wrapper.className='password';
+    input.parentNode.insertBefore(wrapper,input);
+    wrapper.appendChild(input);
+    const toggle=document.createElement('button');
+    toggle.type='button';
+    toggle.className='show-password';
+    toggle.textContent='Show';
+    toggle.setAttribute('aria-label','Show password');
+    toggle.setAttribute('aria-pressed','false');
+    wrapper.appendChild(toggle);
+  });
+}
+installPasswordVisibility();
+document.addEventListener('click',event=>{
+  const toggle=event.target.closest('.show-password');
+  if(!toggle)return;
+  const input=toggle.closest('.password')?.querySelector('input');
+  if(!input)return;
+  const reveal=input.type==='password';
+  input.type=reveal?'text':'password';
+  toggle.textContent=reveal?'Hide':'Show';
+  toggle.setAttribute('aria-label',reveal?'Hide password':'Show password');
+  toggle.setAttribute('aria-pressed',String(reveal));
+  input.focus();
+});
+
 $('#login').addEventListener('submit',async e=>{e.preventDefault();let f=e.currentTarget,b=$('button[type=submit]',f),data=Object.fromEntries(new FormData(f));busy(b,true,'Signing in…');try{await login(data)}catch(err){toast(err.message,'error')}finally{busy(b,false)}});
 $('#forgot-link').addEventListener('click',()=>authScreen('forgot'));
 const staffMfaForm=document.createElement('form');staffMfaForm.id='staff-mfa';staffMfaForm.className='form hidden';staffMfaForm.innerHTML=`<p class="muted">Enter the six-digit code sent to your staff email. This first verification activates mandatory MFA.</p><label>Security code<input name="otp" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required placeholder="000000"></label><button class="primary wide" type="submit">Verify and open staff portal</button><button id="resend-staff-mfa" class="text-btn wide" type="button">Resend code</button>`
