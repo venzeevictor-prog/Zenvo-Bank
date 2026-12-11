@@ -52,7 +52,7 @@ const internationalSchema = internationalPayloadSchema.extend({ otpChallengeId: 
 transfersRouter.post('/otp/request', validate(z.object({ type:z.enum(['internal','international']), payload:z.record(z.string(),z.unknown()) })), async(req,res)=>{
   const type=req.validated.type;
   const payload=(type==='internal'?internalPayloadSchema:internationalPayloadSchema).parse(req.validated.payload);
-  const account=(await query("SELECT id FROM customer_accounts WHERE id=$1 AND user_id=$2 AND status='active'",[payload.sourceAccountId,req.user.id])).rows[0];
+  const account=(await query("SELECT id FROM customer_accounts WHERE id=$1 AND user_id=$2",[payload.sourceAccountId,req.user.id])).rows[0];
   if(!account) throw notFound('Source account not found');
   res.json(await requestTransferOtp(req.user,type,payload,req.ip));
 });
