@@ -40,60 +40,40 @@ test('invariant 7: every posted adjustment has a counter-account (accounting sou
   assert.ok(rows.every(r => r.code.startsWith('SYS-') && r.reason_code && r.initiated_by));
 });
 
-test('mid-size adjustment needs one approver; authorized initiator may self-approve', async () => {
-  const r = await create(accountant, adjBody({ amount: '5000.00' }));
-  assert.equal(r.body.adjustment.status, 'pending_approval'); assert.equal(r.body.adjustment.approvals_required, 1);
-  const id = r.body.adjustment.id;
-  // An authorized accountant/approver can approve their own ordinary adjustment.
-  const hybrid = await createStaff(srv.base, ['accountant', 'accounting_approver']);
-  const own = await create(hybrid, adjBody({ amount: '5000.00' }));
-  const self = await hybrid.client.post(`/api/v1/admin/adjustments/${own.body.adjustment.id}/approve`, {});
-  assert.equal(self.status, 200); assert.equal(self.body.adjustment.status, 'posted');
-  // the plain accountant lacks the approve permission entirely
-  assert.equal((await accountant.client.post(`/api/v1/admin/adjustments/${id}/approve`, {})).status, 403);
-  const ok = await approver1.client.post(`/api/v1/admin/adjustments/${id}/approve`, { comment: 'Checked against statement' });
-  assert.equal(ok.status, 200); assert.equal(ok.body.adjustment.status, 'posted');
-  assert.equal((await balanceOf(customer.client, customer.account.id)).ledger_balance, '10500.00');
-  assert.equal((await approver1.client.post(`/api/v1/admin/adjustments/${id}/approve`, {})).status, 409, 'cannot approve twice / after posting');
+test('ordinary credit and debit adjustments of any size post immediately without approval', async () => {
+  const mid = await create(accountant, adjBody({ amount: '5000.00' }));
+  assert.equal(mid.status, 201);
+  assert.equal(mid.body.adjustment.status, 'posted');
+  assert.equal(mid.body.adjustment.approvals_required, 0);
+  assert.equal((await balanceOf(customer.client, customer.account.id)).ledger_balance, '5000.00');
+  const large = await create(accountant, adjBody({ amount: '20000.00' }));
+  assert.equal(large.body.adjustment.status, 'posted');
+  assert.equal(large.body.adjustment.approvals_required, 0);
+  assert.equal((await balanceOf(customer.client, customer.account.id)).ledger_balance, '25000.00');
+  assert.equal((await approver1.client.post(`/api/v1/admin/adjustments/${large.body.adjustment.id}/approve`, {})).status, 409);
 });
 
-test('large adjustment needs two distinct approvers', async () => {
-  const r = await create(accountant, adjBody({ amount: '20000.00' }));
-  assert.equal(r.body.adjustment.approvals_required, 2);
-  const id = r.body.adjustment.id;
-  const a1 = await approver1.client.post(`/api/v1/admin/adjustments/${id}/approve`, {});
-  assert.equal(a1.body.adjustment.status, 'pending_approval');
-  assert.equal((await approver1.client.post(`/api/v1/admin/adjustments/${id}/approve`, {})).status, 409, 'same approver cannot count twice');
-  assert.equal((await balanceOf(customer.client, customer.account.id)).ledger_balance, '10500.00', 'nothing posted yet');
-  const a2 = await approver2.client.post(`/api/v1/admin/adjustments/${id}/approve`, {});
-  assert.equal(a2.body.adjustment.status, 'posted');
-  assert.equal((await balanceOf(customer.client, customer.account.id)).ledger_balance, '30500.00');
-  const detail = await accountant.client.get(`/api/v1/admin/adjustments/${id}`);
-  assert.equal(detail.body.approvals.length, 2);
-});
-
-test('with no configured limits, ordinary adjustments require one approval', async () => {
+test('ordinary adjustments post immediately even when no currency limits are configured', async () => {
   const kes = await registerCustomer(srv.base, { country: 'KE' });
   const r = await create(accountant, adjBody({ customerAccountId: kes.account.id, amount: '1.00' }));
-  assert.equal(r.body.adjustment.status, 'pending_approval'); assert.equal(r.body.adjustment.approvals_required, 1);
+  assert.equal(r.body.adjustment.status, 'posted');
+  assert.equal(r.body.adjustment.approvals_required, 0);
+  assert.equal((await balanceOf(kes.client, kes.account.id)).ledger_balance, '1.00');
 });
 
-test('rejection leaves balances untouched and records the reason', async () => {
-  const before = (await balanceOf(customer.client, customer.account.id)).ledger_balance;
+test('posted credit/debit adjustments cannot be rejected or delayed by approval', async () => {
   const r = await create(accountant, adjBody({ amount: '4000.00' }));
-  const rej = await approver1.client.post(`/api/v1/admin/adjustments/${r.body.adjustment.id}/reject`, { reason: 'No supporting evidence' });
-  assert.equal(rej.body.adjustment.status, 'rejected');
-  assert.equal((await balanceOf(customer.client, customer.account.id)).ledger_balance, before);
-  assert.equal((await approver2.client.post(`/api/v1/admin/adjustments/${r.body.adjustment.id}/approve`, {})).status, 409);
+  assert.equal(r.body.adjustment.status, 'posted');
+  assert.equal((await approver1.client.post(`/api/v1/admin/adjustments/${r.body.adjustment.id}/reject`, { reason: 'No supporting evidence' })).status, 409);
 });
 
-test('debit adjustments cannot overdraw; they post when funds exist', async () => {
+test('debit adjustments cannot overdraw; valid debits post immediately', async () => {
   const c = await registerCustomer(srv.base);
   await create(accountant, adjBody({ customerAccountId: c.account.id, amount: '300.00' }));
   const over = await create(accountant, adjBody({ customerAccountId: c.account.id, direction: 'debit', reasonCode: 'CORRECTION_DEBIT', amount: '300.01' }));
   assert.equal(over.status, 422); assert.equal(over.body.error.code, 'insufficient_funds');
   const ok = await create(accountant, adjBody({ customerAccountId: c.account.id, direction: 'debit', reasonCode: 'FEE_CHARGE', amount: '100.00' }));
-  assert.equal(ok.body.adjustment.status, 'posted');
+  assert.equal(ok.body.adjustment.status, 'posted'); assert.equal(ok.body.adjustment.approvals_required, 0);
   assert.equal((await balanceOf(c.client, c.account.id)).ledger_balance, '200.00');
 });
 
