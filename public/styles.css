@@ -721,3 +721,9 @@ input,select,textarea,button{max-width:100%}
  .support-opay-main .support-chat-body{padding-top:14px;padding-bottom:14px}
  .support-staff-tools{padding-top:7px;padding-bottom:7px}
 }
+
+/* Accessible password visibility control */
+.password{display:block;width:100%;min-width:0}
+.password input{width:100%;box-sizing:border-box;padding-right:68px}
+.show-password{z-index:2;min-width:42px;min-height:36px;padding:6px 4px;cursor:pointer;touch-action:manipulation}
+.show-password:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:5px}
