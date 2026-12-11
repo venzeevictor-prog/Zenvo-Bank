@@ -19,7 +19,7 @@ const page = z.object({ limit: z.coerce.number().int().min(1).max(200).default(5
 
 const isSuperAdmin = (staff) => staff.roleCodes?.has('super_admin') || staff.roleCodes?.has('operations_admin');
 adminRouter.get('/email/status', async (req, res) => {
-  if (!isSuperAdmin(req.staff)) throw forbidden('Only the Super Admin can inspect email delivery settings');
+  if (!isSuperAdmin(req.staff)) throw forbidden('Only an authorized administrator can inspect email delivery settings');
   res.json({
     configured: Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL),
     apiKeyConfigured: Boolean(process.env.RESEND_API_KEY),
@@ -30,7 +30,7 @@ adminRouter.get('/email/status', async (req, res) => {
   });
 });
 adminRouter.post('/email/test', async (req, res) => {
-  if (!isSuperAdmin(req.staff)) throw forbidden('Only the Super Admin can send an email delivery test');
+  if (!isSuperAdmin(req.staff)) throw forbidden('Only an authorized administrator can send an email delivery test');
   const result = await sendMail({ to: req.staff.email, template: 'system-test' });
   res.status(result.sent ? 200 : 503).json({
     sent: result.sent,
@@ -104,7 +104,7 @@ adminRouter.post('/customers/:id/accounts', requirePermission('customers.create'
 
 // Super Admin directory: show every administrator and assigned role without exposing credentials.
 adminRouter.get('/staff', async (req, res) => {
-  if (!isSuperAdmin(req.staff)) throw forbidden('Only the Super Admin can view the administrator directory');
+  if (!isSuperAdmin(req.staff)) throw forbidden('Only an authorized administrator can view the administrator directory');
   const { rows } = await query(`
     SELECT s.id, s.email, s.full_name, s.status, s.created_at,
            COALESCE((
