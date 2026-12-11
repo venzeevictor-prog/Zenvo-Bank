@@ -37,7 +37,17 @@ export class Client {
     return { status: res.status, body: json, headers: res.headers };
   }
   get = (p, h) => this.req('GET', p, undefined, h);
-  post = (p, b = {}, h) => this.req('POST', p, b, h);
+  post = async (p, b = {}, h) => {
+    if ((p === '/api/v1/transfers/internal' || p === '/api/v1/transfers/international') && !b.otpChallengeId) {
+      const { pin, ...payload } = b;
+      const type = p.endsWith('/internal') ? 'internal' : 'international';
+      const challenge = await this.req('POST', '/api/v1/transfers/otp/request', { type, payload });
+      if (challenge.status !== 200) return challenge;
+      const otp = pin && pin !== PIN ? '000000' : challenge.body.devOtp;
+      return this.req('POST', p, { ...payload, otpChallengeId: challenge.body.challengeId, otp }, h);
+    }
+    return this.req('POST', p, b, h);
+  };
   put = (p, b = {}, h) => this.req('PUT', p, b, h);
 }
 
