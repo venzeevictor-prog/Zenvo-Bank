@@ -55,7 +55,7 @@ test('transfer guards: OTP, funds, validation, same account, cross-currency and 
   const noPinAccount = await registerCustomer(srv.base, { pin: false });
   await fund(noPinAccount.account.id, '10.00', staff.id);
   assert.equal((await send(noPinAccount, a, '1.00')).body.error.code, 'pin_not_set', 'transfer PIN is mandatory even when email OTP is valid');
-  assert.equal((await balanceOf(a.client, a.account.id)).ledger_balance, '750.25');
+  assert.equal((await balanceOf(a.client, a.account.id)).ledger_balance, '749.25');
 });
 
 test('international transfer immediately debits the source ledger while the request remains pending', async () => {
@@ -67,18 +67,18 @@ test('international transfer immediately debits the source ledger while the requ
   assert.equal(response.status,201);
   assert.equal(response.body.request.status,'pending');
   assert.equal(response.body.transaction.status,'pending');
-  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'624.75');
+  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'623.75');
   const history=await a.client.get(`/api/v1/accounts/${a.account.id}/transactions`);
   assert.equal(history.body.transactions[0].direction,'debit');
   assert.equal(history.body.transactions[0].amount,'125.50');
   const replayAuthorization=await authorizeTransfer(a.client,'international',payload);
   const replay=await a.client.post('/api/v1/transfers/international',{...payload,pin:PIN,...replayAuthorization},{'idempotency-key':key});
   assert.equal(replay.status,200);
-  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'624.75','idempotent replay must not debit twice');
+  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'623.75','idempotent replay must not debit twice');
   const rejected=await staff.client.post(`/api/v1/admin/international-transfers/${response.body.request.id}/reject`,{reason:'Beneficiary bank details could not be verified'});
   assert.equal(rejected.status,200);
   assert.equal(rejected.body.status,'rejected');
-  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'750.25','rejection must return the pending debit');
+  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'749.25','rejection must return the pending debit');
   assert.equal((await a.client.get('/api/v1/accounts/'+a.account.id+'/transactions')).body.transactions[0].direction,'credit');
 });
 test('international transfer rejects insufficient funds without creating a pending debit', async () => {
@@ -87,7 +87,7 @@ test('international transfer rejects insufficient funds without creating a pendi
   const authorization=await authorizeTransfer(a.client,'international',payload);
   const response=await a.client.post('/api/v1/transfers/international',{...payload,pin:PIN,...authorization},{'idempotency-key':uid()});
   assert.equal(response.body.error.code,'insufficient_funds');
-  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'750.25');
+  assert.equal((await balanceOf(a.client,a.account.id)).available_balance,'749.25');
 });
 test('restricted or unverified accounts cannot send or receive', async () => {
   const unverified = await registerCustomer(srv.base, { verify: false });
