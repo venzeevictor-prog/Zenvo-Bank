@@ -95,6 +95,7 @@ async function accountsView(){
  });
 }
 async function transfersView(){
+ const countryData=await api('/countries').catch(()=>({countries:[]}));S.countries=countryData.countries||[];
  const history=await api('/transfers/international').catch(()=>({requests:[]}));
  const requests=history.requests||[];
  const requestRows=requests.length?'<div class="table-wrap"><table class="table"><thead><tr><th>Beneficiary</th><th>Destination</th><th>Amount</th><th>Status</th></tr></thead><tbody>'+requests.map(x=>'<tr><td>'+esc(x.beneficiary_name)+'<div class="sub-cell">'+esc(x.bank_name)+' · '+esc(x.bank_country)+'</div></td><td>'+esc(x.destination_currency)+'</td><td>'+esc(money(x.source_amount,x.source_currency))+'</td><td><span class="tag">'+esc(x.status.replaceAll('_',' '))+'</span></td></tr>').join('')+'</tbody></table></div>':empty();
@@ -126,12 +127,12 @@ async function transfersView(){
  '<button type="button" class="primary wide" data-transfer-next>Continue to bank details</button></div>'+
  '<div class="transfer-screen hidden" data-transfer-step="2">'+
  '<label>Beneficiary bank name<input name="bankName" required minlength="2" maxlength="140" placeholder="Receiving bank"></label>'+
- '<div class="field-row"><label>Bank country<input name="bankCountry" required minlength="2" maxlength="2" pattern="[A-Za-z]{2}" placeholder="GB"></label><label>Destination currency<input name="destinationCurrency" required minlength="3" maxlength="3" pattern="[A-Za-z]{3}" placeholder="GBP"></label></div>'+
+ '<input type="hidden" name="bankCountry"><input type="hidden" name="destinationCurrency">'+
  '<label>SWIFT / BIC code <span class="optional">(optional)</span><input name="swiftCode" maxlength="11" placeholder="8 or 11 characters"></label>'+
  '<div class="transfer-screen-actions"><button type="button" class="secondary" data-transfer-back>Back</button><button type="button" class="primary" data-transfer-next>Continue</button></div></div>'+
  '<div class="transfer-screen hidden" data-transfer-step="3">'+accountSelect+
  '<label>Amount to debit from this account<input name="amount" required inputmode="decimal" placeholder="0.00"></label>'+
- '<label>Transfer purpose<textarea name="purpose" required minlength="3" maxlength="500" placeholder="Explain the reason for this payment"></textarea></label>'+
+ '<input type="hidden" name="purpose" value="General transfer">'+
  '<div class="transfer-screen-actions"><button type="button" class="secondary" data-transfer-back>Back</button><button type="button" class="primary" data-transfer-next>Review details</button></div></div>'+
  '<div class="transfer-screen hidden" data-transfer-step="4"><h3>Review international payment</h3><div class="transfer-review"><div><small>Beneficiary</small><b data-review-beneficiary>—</b></div><div><small>IBAN</small><b data-review-iban>—</b></div><div><small>Bank</small><b data-review-bank>—</b></div><div><small>Country / currency</small><b data-review-country>—</b></div><div><small>SWIFT / BIC</small><b data-review-swift>Not provided</b></div><div><small>Pay from</small><b data-review-source>—</b></div><div><small>Amount to be debited</small><b data-review-int-amount>—</b></div><div><small>Purpose</small><b data-review-purpose>—</b></div></div>'+
  '<p class="hint-small">A one-time verification code will be sent to your registered email before this transfer is processed.</p>'+
@@ -406,7 +407,7 @@ if(b.hasAttribute('data-transfer-next')||b.hasAttribute('data-transfer-back')){
  if(form.dataset.transferWizard==='international'&&next===4){
   const fd=new FormData(form),account=form.querySelector('[name=sourceAccountId]'),opt=account.options[account.selectedIndex],set=(sel,val)=>{form.querySelector(sel).textContent=val||'—'};
   set('[data-review-beneficiary]',fd.get('beneficiaryName'));set('[data-review-iban]',fd.get('iban'));set('[data-review-bank]',fd.get('bankName'));
-  set('[data-review-country]',(fd.get('bankCountry')||'').toUpperCase()+' · '+(fd.get('destinationCurrency')||'').toUpperCase());
+  const ibanCountry=String(fd.get('iban')||'').replace(/\\s+/g,'').slice(0,2).toUpperCase(),country=S.countries.find(x=>x.code===ibanCountry);if(!country){toast('The IBAN country is not supported. Check the beneficiary IBAN.','error');return}form.elements.bankCountry.value=ibanCountry;form.elements.destinationCurrency.value=country.default_currency||'';if(!form.elements.destinationCurrency.value){toast('The destination currency could not be determined for this IBAN.','error');return}set('[data-review-country]',ibanCountry+' · '+form.elements.destinationCurrency.value);
   set('[data-review-swift]',fd.get('swiftCode')||'Not provided');set('[data-review-source]',opt?.textContent||'');
   set('[data-review-int-amount]',money(fd.get('amount'),(opt?.textContent||'NGN').split(' · ')[0]));set('[data-review-purpose]',fd.get('purpose'));
  }
