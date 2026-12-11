@@ -77,7 +77,7 @@ customerRouter.post('/me/pin', validate(z.object({ password: z.string().min(1), 
   res.status(204).end();
 });
 
-customerRouter.post('/me/pin/verify', validate(z.object({ pin: z.string().regex(/^\\d{6}$/) })), async (req, res) => {
+customerRouter.post('/me/pin/verify', validate(z.object({ pin: z.string().regex(/^\d{6}$/) })), async (req, res) => {
   await verifyPin(req.user.id, req.validated.pin);
   res.json({ verified: true });
 });
