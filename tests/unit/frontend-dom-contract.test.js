@@ -19,8 +19,9 @@ test('shared shell tolerates the homepage element being absent on the separate l
   assert.match(appJs, /const appShell=\$\('#shell'\);if\(!appShell\)throw new Error/);
 });
 
-test('staff MFA form exists before any login flow can display it', () => {
-  assert.match(appJs, /staffMfaForm\.id='staff-mfa'[\s\S]*?\$\('#login-otp'\)\.after\(staffMfaForm\)[\s\S]*?restoreSession\(\);/);
+test('staff login does not show an OTP challenge', () => {
+  assert.match(appJs, /api\\('\/admin\/auth\/login'[\\s\\S]*?api\\('\/admin\/auth\/me'\\)/);
+  assert.doesNotMatch(appJs, /staffMfaForm\\.id='staff-mfa'/);
 });
 
 test('Transfers screen uses the delegated collection handler without calling forEach on a single element', () => {
@@ -73,7 +74,7 @@ test('customer transactions open receipts with PNG download and native image sha
 });
 
 
-test('staff MFA loads the permission-bearing staff profile before rendering admin controls', () => {
+test('staff password login loads the permission-bearing profile before rendering admin controls', () => {
   assert.match(appJs, /S\.staff=await api\('\/admin\/auth\/me'\);shell\(true\);await view\('staff-overview'\)/);
 });
 
