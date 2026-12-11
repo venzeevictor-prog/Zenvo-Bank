@@ -53,6 +53,7 @@ test('transfer guards: OTP, funds, validation, same account, cross-currency and 
   const nokey = await a.client.post('/api/v1/transfers/internal', { ...payload, ...auth });
   assert.equal(nokey.body.error.code, 'idempotency_key_required');
   const noPinAccount = await registerCustomer(srv.base, { pin: false });
+  await fund(noPinAccount.account.id, '10.00', staff.id);
   assert.equal((await send(noPinAccount, a, '1.00')).status, 201, 'email OTP authorizes transfers without a separate transaction PIN');
   assert.equal((await balanceOf(a.client, a.account.id)).ledger_balance, '750.25');
 });
