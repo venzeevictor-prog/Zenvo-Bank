@@ -13,7 +13,6 @@ export async function requestTransferOtp(user, type, payload, ip) {
   const challengeId = newToken();
   const otp = code();
   await withTx(async client => {
-    await client.query('UPDATE customer_transfer_otp_challenges SET used_at=now() WHERE user_id=$1 AND used_at IS NULL', [user.id]);
     await client.query(`INSERT INTO customer_transfer_otp_challenges
       (user_id,challenge_hash,otp_hash,transfer_type,payload_hash,expires_at)
       VALUES($1,$2,$3,$4,$5,now()+interval '10 minutes')`,
