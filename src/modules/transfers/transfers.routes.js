@@ -7,7 +7,7 @@ import { query, withTx } from '../../database/pool.js';
 import { audit, notify } from '../../services/audit.js';
 import { sendTransactionEmail } from '../../services/transaction-email.js';
 import { parseAmount } from '../../utils/money.js';
-import { verifyPin } from '../auth/auth.service.js';
+import { requestTransferOtp, consumeTransferOtp } from './transfer-otp.service.js';
 import { internalTransfer, lookupRecipient } from './internal.service.js';
 import { createFinancialTransaction, ensureSystemAccount, getBalances, lockCustomerAccounts, postJournal } from '../ledger/ledger.service.js';
 
@@ -28,8 +28,8 @@ const schema = z.object({
 transfersRouter.post('/internal', validate(schema), async (req, res) => {
   const key = req.get('idempotency-key');
   if (!key || key.length < 8 || key.length > 100) throw badRequest('idempotency_key_required', 'Idempotency-Key header (8-100 chars) is required');
-  const { pin, ...rest } = req.validated;
-  await verifyPin(req.user.id, pin); // step-up authentication
+  const { otpChallengeId, otp, ...rest } = req.validated;
+  await consumeTransferOtp(req.user.id, 'internal', rest, otpChallengeId, otp, req.ip);
   const result = await internalTransfer({ user: req.user, ...rest, idempotencyKey: key, ip: req.ip });
   res.status(result.replayed ? 200 : 201).json(result);
 });
@@ -55,8 +55,8 @@ transfersRouter.get('/international', async(req,res)=>{
 transfersRouter.post('/international', validate(internationalSchema), async(req,res)=>{
   const key=req.get('idempotency-key');
   if(!key||key.length<8||key.length>100) throw badRequest('idempotency_key_required','Idempotency-Key header (8-100 chars) is required');
-  const {pin,...input}=req.validated;
-  await verifyPin(req.user.id,pin);
+  const {otpChallengeId,otp,...input}=req.validated;
+  await consumeTransferOtp(req.user.id,'international',input,otpChallengeId,otp,req.ip);
   const iban=input.iban.replace(/\\s+/g,'').toUpperCase();
   const swift=(input.swiftCode||'').replace(/\\s+/g,'').toUpperCase()||null;
   if(swift&&!/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(swift)) throw badRequest('invalid_swift','Enter a valid 8 or 11 character SWIFT/BIC code, or leave it blank');
