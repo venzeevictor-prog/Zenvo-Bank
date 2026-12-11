@@ -40,7 +40,7 @@ test('internal transfer debits sender and credits recipient atomically with noti
 });
 
 test('transfer guards: OTP, funds, validation, same account, cross-currency and missing key', async () => {
-  assert.equal((await send(a, b, '1.00', { otp: '000001' })).body.error.code, 'unauthorized');
+  assert.equal((await send(a, b, '1.00', { otp: '000001' })).body.error.code, 'unauthenticated');
   assert.equal((await send(a, b, '99999.00')).body.error.code, 'insufficient_funds');
   assert.equal((await send(a, b, '0')).status, 422);
   assert.equal((await send(a, b, '1.005')).body.error.code, 'amount_precision');
