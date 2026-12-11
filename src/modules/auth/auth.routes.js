@@ -52,7 +52,9 @@ customerAuthRouter.post('/logout', requireSupportUser, async (req, res) => {
 export const staffAuthRouter = Router();
 staffAuthRouter.use(limiter);
 staffAuthRouter.post('/login', validate(loginSchema), async (req, res) => {
-  res.json(await auth.loginStaff(req.validated, req.ip, req.get('user-agent')));
+  const result = await auth.loginStaff(req.validated, req.ip, req.get('user-agent'));
+  setSessionCookies(res, 'staff', result.session.token, result.session.ttlMs);
+  res.json({ staff: result.staff });
 });
 staffAuthRouter.post('/login/mfa/verify', validate(z.object({ challengeId: z.string().min(20).max(200), otp: z.string().regex(/^\d{6}$/) })), async (req, res) => {
   const staff = await staffMfa.verifyStaffLoginChallenge(req.validated, req.ip);
