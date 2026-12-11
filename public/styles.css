@@ -734,3 +734,26 @@ input,select,textarea,button{max-width:100%}
 .transfer-otp-dialog>p{margin:0 0 22px;color:var(--muted,#718096);line-height:1.55}
 .transfer-otp-dialog input[name="otp"]{letter-spacing:.35em;text-align:center;font-size:1.2rem}
 @media(max-width:480px){.transfer-otp-backdrop{padding:12px;align-items:end}.transfer-otp-dialog{border-radius:18px 18px 12px 12px;width:100%;padding:22px}}
+
+.transfer-pin-backdrop{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;padding:16px;background:rgba(7,16,35,.66);backdrop-filter:blur(5px)}
+.transfer-pin-dialog{position:relative;width:min(100%,390px);max-height:calc(100dvh - 24px);overflow:auto;padding:25px 26px 22px;border-radius:22px;background:#fff;box-shadow:0 28px 90px rgba(0,0,0,.32);text-align:center}
+.transfer-pin-close{position:absolute;right:15px;top:13px;width:34px;height:34px;border:0;border-radius:50%;background:#f2f4f8;color:#536078;font-size:22px}
+.transfer-pin-brand{display:flex;align-items:center;justify-content:center;gap:8px;color:#182747;font-size:17px;font-weight:800}
+.transfer-pin-brand span{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:#3265df;color:#fff;font-size:21px}
+.transfer-pin-lock{display:grid;place-items:center;width:48px;height:48px;margin:22px auto 12px;border-radius:16px;background:#edf2ff;color:#3265df;font-size:25px}
+.transfer-pin-kicker{font-size:9px;letter-spacing:1.6px;font-weight:850;color:#6685d8}
+.transfer-pin-dialog h2{margin:8px 0 6px;font-size:23px;letter-spacing:-.7px;color:#172544}
+.transfer-pin-dialog>p:not(.transfer-pin-error){margin:0;color:#8490a5;font-size:11px;line-height:1.6}
+.transfer-pin-value{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+.transfer-pin-dots{display:flex;justify-content:center;gap:13px;margin:22px 0 19px}
+.transfer-pin-dots i{width:13px;height:13px;border:1.5px solid #cbd3e2;border-radius:50%;background:#fff}
+.transfer-pin-dots i.filled{border-color:#3265df;background:#3265df;box-shadow:0 0 0 4px #edf2ff}
+.transfer-pin-error{min-height:17px;margin:0 0 7px;color:#c33d4b;font-size:10px}
+.transfer-pin-keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;max-width:290px;margin:0 auto 17px}
+.transfer-pin-keypad button{height:48px;border:1px solid #edf0f5;border-radius:12px;background:#f8f9fc;color:#1e2b47;font-size:19px;font-weight:650;touch-action:manipulation}
+.transfer-pin-keypad button:active{background:#eaf0ff;border-color:#b9c9fa}
+.transfer-pin-keypad button[data-pin-key=""]{visibility:hidden}
+.transfer-pin-keypad button[data-pin-key="⌫"]{font-size:17px;color:#64728c}
+.transfer-pin-continue{max-width:290px;margin:0 auto;min-height:46px;border-radius:12px}
+.transfer-pin-dialog>.text-btn{margin-top:8px}
+@media(max-width:480px){.transfer-pin-backdrop{padding:0;align-items:end}.transfer-pin-dialog{width:100%;max-height:min(88dvh,680px);padding:22px 22px max(18px,env(safe-area-inset-bottom));border-radius:22px 22px 0 0}.transfer-pin-keypad button{height:45px}}
