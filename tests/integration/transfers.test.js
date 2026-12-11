@@ -1,11 +1,14 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { query } from '../../src/database/pool.js';
-import { startServer, registerCustomer, createStaff, setLimits, fund, PIN, uid, balanceOf } from '../helpers.js';
+import { startServer, registerCustomer, createStaff, setLimits, fund, PIN, uid, balanceOf, authorizeTransfer } from '../helpers.js';
 
 let srv, staff, a, b;
-const send = (from, to, amount, over = {}, key = uid()) => from.client.post('/api/v1/transfers/internal',
-  { sourceAccountId: from.account.id, recipientIdentifier: to.account.public_identifier, amount, pin: PIN, ...over }, { 'idempotency-key': key });
+const send = async (from, to, amount, over = {}, key = uid()) => {
+  const payload = { sourceAccountId: from.account.id, recipientIdentifier: to.account.public_identifier, amount, ...(over.note ? {note:over.note} : {}) };
+  const authorization = await authorizeTransfer(from.client, 'internal', payload);
+  return from.client.post('/api/v1/transfers/internal', { ...payload, ...authorization, ...(over.otp ? {otp:over.otp} : {}) }, { 'idempotency-key': key });
+};
 before(async () => {
   srv = await startServer(); await setLimits('NGN', '1000000', '5000000');
   staff = await createStaff(srv.base, ['accountant']);
