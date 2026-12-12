@@ -6,7 +6,6 @@ import { requireStaff, requirePermission } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { config } from '../../config/index.js';
 import { badRequest, notFound, forbidden } from '../../utils/errors.js';
-import { audit } from '../../services/audit.js';
 
 export const supportMailWebhookRouter = Router();
 export const supportMailStaffRouter = Router();
@@ -103,9 +102,35 @@ supportMailStaffRouter.post('/threads/:id/reply',validate(z.object({message:z.st
      VALUES($1,'outbound',$2,$3,$4,$5,$6,$7,'sent',$8) RETURNING *`,
     [thread.id,data.id,config.resendFromEmail,thread.sender_email,subject,body,html,req.staff.id])).rows[0];
   await query("UPDATE support_mail_threads SET status='open',last_message_at=now(),updated_at=now() WHERE id=$1",[thread.id]);
-  await audit(null,{actorType:'staff',actorId:req.staff.id,action:'support.email_replied',entityType:'support_mail_thread',entityId:thread.id,ip:req.ip,details:{resendEmailId:data.id}}).catch(()=>{});
   res.status(201).json({message:safeMessage(saved)});
 });
+
+supportMailStaffRouter.post('/send',validate(z.object({
+  to:z.email().max(254),
+  subject:z.string().trim().min(1).max(500),
+  message:z.string().trim().min(1).max(20000)
+})),async(req,res)=>{
+  if(!config.resendApiKey||!config.resendFromEmail) throw badRequest('email_not_configured','Resend sending is not configured');
+  const to=req.validated.to.toLowerCase(),subject=req.validated.subject,body=req.validated.message;
+  const normalized=normalizeSubject(subject);
+  const html='<div style="font-family:Arial,sans-serif;white-space:pre-wrap;line-height:1.6">'+escapeHtml(body)+'</div><hr><p style="color:#68758a;font-size:12px">ZenvoBank Support</p>';
+  const {data,error}=await client().emails.send({from:config.resendFromEmail,to:[to],subject,text:body,html});
+  if(error||!data?.id) throw badRequest('email_send_failed',error?.message||'Resend could not send this email');
+  const thread=await withTx(async db=>{
+    const t=(await db.query(
+      `INSERT INTO support_mail_threads(sender_email,subject,normalized_subject,status)
+       VALUES($1,$2,$3,'open')
+       ON CONFLICT(sender_email,normalized_subject) DO UPDATE SET subject=EXCLUDED.subject,status='open',last_message_at=now(),updated_at=now()
+       RETURNING *`,[to,subject,normalized])).rows[0];
+    const m=(await db.query(
+      `INSERT INTO support_mail_messages(thread_id,direction,provider_email_id,from_email,to_email,subject,text_body,html_body,sent_status,staff_id)
+       VALUES($1,'outbound',$2,$3,$4,$5,$6,$7,'sent',$8) RETURNING *`,
+      [t.id,data.id,config.resendFromEmail,to,subject,body,html,req.staff.id])).rows[0];
+    return {thread:t,message:m};
+  });
+  res.status(201).json({thread:safeThread(thread.thread),message:safeMessage(thread.message)});
+});
+
 supportMailStaffRouter.patch('/threads/:id',validate(z.object({status:z.enum(['open','closed','archived'])})),async(req,res)=>{
   if(!z.uuid().safeParse(req.params.id).success) throw notFound('Email conversation not found');
   const result=await query('UPDATE support_mail_threads SET status=$2,updated_at=now() WHERE id=$1 RETURNING *',[req.params.id,req.validated.status]);
