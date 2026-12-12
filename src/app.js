@@ -15,6 +15,7 @@ import { adminRouter } from './modules/admin/admin.routes.js';
 import { paymentWebhooksRouter } from './modules/payments/webhooks.routes.js';
 import { depositCustomerRouter, depositStaffRouter } from './modules/payments/deposits.routes.js';
 import { customerSupportRouter, staffSupportRouter } from './modules/support/support.routes.js';
+import { supportMailWebhookRouter, supportMailStaffRouter } from './modules/support/support-mail.routes.js';
 
 export function createApp() {
   const app = express();
@@ -37,6 +38,7 @@ export function createApp() {
   });
 
   app.use('/api/v1/webhooks', paymentWebhooksRouter); // Public endpoint; authenticity is enforced by provider signature.
+  app.use('/api/v1/webhooks/resend', supportMailWebhookRouter);
   app.use('/api/v1', depositCustomerRouter);
   app.use('/api/v1', publicRouter);
   app.use('/api/v1/auth', customerAuthRouter);
@@ -45,6 +47,7 @@ export function createApp() {
   app.use('/api/v1/admin', adminRouter);
   app.use('/api/v1/admin', depositStaffRouter);
   app.use('/api/v1/admin', staffSupportRouter);
+  app.use('/api/v1/admin/mail', supportMailStaffRouter);
   app.use('/api/v1', customerSupportRouter);
   app.use('/api/v1', customerRouter);
   app.use('/api/v1', statementsRouter);
@@ -53,6 +56,10 @@ export function createApp() {
   app.get('/login', (_req, res) => {
     res.set('Cache-Control', 'no-store');
     res.sendFile(fileURLToPath(new URL('../public/login.html', import.meta.url)));
+  });
+  app.get('/webmail', (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.sendFile(fileURLToPath(new URL('../public/webmail.html', import.meta.url)));
   });
   app.get('/staff/login', (_req, res) => {
     res.set('Cache-Control', 'no-store');
