@@ -43,6 +43,8 @@ supportMailWebhookRouter.post('/resend', async (req,res) => {
     const htmlBody = String(mail.html || '').slice(0,200000);
     const attachments = Array.isArray(meta.attachments) ? meta.attachments : [];
     await withTx(async db => {
+      const duplicate=(await db.query('SELECT 1 FROM support_mail_messages WHERE provider_email_id=$1',[meta.email_id])).rowCount;
+      if (duplicate) return;
       const thread = (await db.query(
         `INSERT INTO support_mail_threads(sender_email,sender_name,subject,normalized_subject,unread_count)
          VALUES($1,$2,$3,$4,1)
@@ -75,6 +77,7 @@ supportMailStaffRouter.get('/threads', validate(z.object({
      FROM support_mail_threads t
      WHERE ($1::text IS NULL OR t.status=$1) AND ($2::text IS NULL OR t.sender_email ILIKE '%'||$2||'%' OR t.sender_name ILIKE '%'||$2||'%' OR t.subject ILIKE '%'||$2||'%')
      AND ($3::text <> 'sent' OR EXISTS(SELECT 1 FROM support_mail_messages m WHERE m.thread_id=t.id AND m.direction='outbound'))
+     AND ($3::text <> 'inbox' OR EXISTS(SELECT 1 FROM support_mail_messages m WHERE m.thread_id=t.id AND m.direction='inbound'))
      ORDER BY t.last_message_at DESC LIMIT $4 OFFSET $5`,
     [status,q||null,folder,limit,offset])).rows;
   res.json({threads:rows.map(safeThread),limit,offset});
