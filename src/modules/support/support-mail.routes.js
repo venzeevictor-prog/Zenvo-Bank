@@ -11,10 +11,10 @@ export const supportMailWebhookRouter = Router();
 export const supportMailStaffRouter = Router();
 let resend;
 const client = () => (resend ??= new Resend(config.resendApiKey));
-const normalizeSubject = value => String(value || '').replace(/^(?:(?:re|fw|fwd)\\s*:\\s*)+/i, '').trim().toLowerCase().slice(0, 500) || '(no subject)';
+const normalizeSubject = value => String(value || '').replace(/^(?:(?:re|fw|fwd)\s*:\s*)+/i, '').trim().toLowerCase().slice(0, 500) || '(no subject)';
 const parseAddress = value => {
   const raw = String(value || '').trim();
-  const match = raw.match(/^(.*?)\\s*<([^<>]+)>$/);
+  const match = raw.match(/^(.*?)\s*<([^<>]+)>$/);
   return { name: match?.[1]?.replace(/^["']|["']$/g, '').trim() || null, email: (match?.[2] || raw).trim().toLowerCase() };
 };
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
