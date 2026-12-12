@@ -1,0 +1,114 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { Resend } from 'resend';
+import { query, withTx } from '../../database/pool.js';
+import { requireStaff, requirePermission } from '../../middleware/auth.js';
+import { validate } from '../../middleware/validate.js';
+import { config } from '../../config/index.js';
+import { badRequest, notFound, forbidden } from '../../utils/errors.js';
+import { audit } from '../../services/audit.js';
+
+export const supportMailWebhookRouter = Router();
+export const supportMailStaffRouter = Router();
+let resend;
+const client = () => (resend ??= new Resend(config.resendApiKey));
+const normalizeSubject = value => String(value || '').replace(/^(?:(?:re|fw|fwd)\\s*:\\s*)+/i, '').trim().toLowerCase().slice(0, 500) || '(no subject)';
+const parseAddress = value => {
+  const raw = String(value || '').trim();
+  const match = raw.match(/^(.*?)\\s*<([^<>]+)>$/);
+  return { name: match?.[1]?.replace(/^["']|["']$/g, '').trim() || null, email: (match?.[2] || raw).trim().toLowerCase() };
+};
+const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeThread = t => ({id:t.id,sender_email:t.sender_email,sender_name:t.sender_name,subject:t.subject,status:t.status,unread_count:t.unread_count,last_message_at:t.last_message_at,last_message:t.last_message||''});
+const safeMessage = m => ({id:m.id,direction:m.direction,from_email:m.from_email,to_email:m.to_email,subject:m.subject,text_body:m.text_body,html_body:m.html_body,attachment_metadata:m.attachment_metadata,sent_status:m.sent_status,created_at:m.created_at});
+
+supportMailWebhookRouter.post('/resend', async (req,res) => {
+  if (!config.resendWebhookSecret || !config.resendApiKey || !config.supportEmailAddress) return res.status(503).json({error:'Inbound support email is not configured'});
+  try {
+    const event = client().webhooks.verify({
+      payload: req.rawBody?.toString('utf8') || '',
+      headers: {'svix-id':req.get('svix-id'),'svix-timestamp':req.get('svix-timestamp'),'svix-signature':req.get('svix-signature')},
+      secret: config.resendWebhookSecret
+    });
+    if (event.type !== 'email.received') return res.status(200).json({received:true});
+    const meta = event.data || {};
+    const recipients = (meta.to || []).map(x => parseAddress(x).email);
+    if (!recipients.includes(config.supportEmailAddress.toLowerCase())) return res.status(200).json({ignored:true});
+    const {data:mail,error} = await client().emails.receiving.get(meta.email_id);
+    if (error || !mail) throw new Error(error?.message || 'Unable to retrieve received email');
+    const from = parseAddress(mail.from || meta.from);
+    const subject = String(mail.subject || meta.subject || '(No subject)').slice(0,500);
+    const normalized = normalizeSubject(subject);
+    const to = config.supportEmailAddress.toLowerCase();
+    const textBody = String(mail.text || '').slice(0,100000);
+    const htmlBody = String(mail.html || '').slice(0,200000);
+    const attachments = Array.isArray(meta.attachments) ? meta.attachments : [];
+    await withTx(async db => {
+      const thread = (await db.query(
+        `INSERT INTO support_mail_threads(sender_email,sender_name,subject,normalized_subject,unread_count)
+         VALUES($1,$2,$3,$4,1)
+         ON CONFLICT(sender_email,normalized_subject) DO UPDATE SET sender_name=COALESCE(EXCLUDED.sender_name,support_mail_threads.sender_name),
+         subject=EXCLUDED.subject,status='open',unread_count=support_mail_threads.unread_count+1,last_message_at=now(),updated_at=now()
+         RETURNING id`,[from.email,from.name,subject,normalized])).rows[0];
+      await db.query(
+        `INSERT INTO support_mail_messages(thread_id,direction,provider_email_id,provider_message_id,from_email,to_email,subject,text_body,html_body,attachment_metadata,sent_status)
+         VALUES($1,'inbound',$2,$3,$4,$5,$6,$7,$8,$9::jsonb,'received')
+         ON CONFLICT(provider_email_id) DO NOTHING`,
+        [thread.id,meta.email_id,mail.message_id||meta.message_id||null,from.email,to,subject,textBody,htmlBody,JSON.stringify(attachments)]);
+    });
+    return res.status(200).json({received:true});
+  } catch (error) {
+    return res.status(400).json({error:'Invalid or unprocessable Resend webhook'});
+  }
+});
+
+supportMailStaffRouter.use(requireStaff, requirePermission('support.respond'));
+supportMailStaffRouter.get('/threads', validate(z.object({
+  folder:z.enum(['inbox','sent','archived']).default('inbox'),
+  q:z.string().trim().max(120).optional(),
+  limit:z.coerce.number().int().min(1).max(100).default(50),
+  offset:z.coerce.number().int().min(0).default(0)
+}),'query'), async(req,res)=>{
+  const {folder,q,limit,offset}=req.validatedQuery;
+  const status=folder==='archived'?'archived':folder==='inbox'?'open':null;
+  const rows=(await query(
+    `SELECT t.*, (SELECT CASE WHEN m.direction='inbound' THEN m.text_body ELSE 'Sent: '||m.text_body END FROM support_mail_messages m WHERE m.thread_id=t.id ORDER BY m.created_at DESC LIMIT 1) AS last_message
+     FROM support_mail_threads t
+     WHERE ($1::text IS NULL OR t.status=$1) AND ($2::text IS NULL OR t.sender_email ILIKE '%'||$2||'%' OR t.sender_name ILIKE '%'||$2||'%' OR t.subject ILIKE '%'||$2||'%')
+     AND ($3::text <> 'sent' OR EXISTS(SELECT 1 FROM support_mail_messages m WHERE m.thread_id=t.id AND m.direction='outbound'))
+     ORDER BY t.last_message_at DESC LIMIT $4 OFFSET $5`,
+    [status,q||null,folder,limit,offset])).rows;
+  res.json({threads:rows.map(safeThread),limit,offset});
+});
+supportMailStaffRouter.get('/threads/:id', async(req,res)=>{
+  if(!z.uuid().safeParse(req.params.id).success) throw notFound('Email conversation not found');
+  const thread=(await query('SELECT * FROM support_mail_threads WHERE id=$1',[req.params.id])).rows[0];
+  if(!thread) throw notFound('Email conversation not found');
+  const messages=(await query('SELECT * FROM support_mail_messages WHERE thread_id=$1 ORDER BY created_at ASC,id ASC',[thread.id])).rows;
+  await query("UPDATE support_mail_threads SET unread_count=0,updated_at=now() WHERE id=$1",[thread.id]);
+  res.json({thread:safeThread(thread),messages:messages.map(safeMessage)});
+});
+supportMailStaffRouter.post('/threads/:id/reply',validate(z.object({message:z.string().trim().min(1).max(20000)})),async(req,res)=>{
+  if(!z.uuid().safeParse(req.params.id).success) throw notFound('Email conversation not found');
+  const thread=(await query('SELECT * FROM support_mail_threads WHERE id=$1',[req.params.id])).rows[0];
+  if(!thread) throw notFound('Email conversation not found');
+  if(!config.resendApiKey||!config.resendFromEmail) throw badRequest('email_not_configured','Resend sending is not configured');
+  const body=req.validated.message;
+  const subject=/^(re|fw|fwd):/i.test(thread.subject)?thread.subject:'Re: '+thread.subject;
+  const html='<div style="font-family:Arial,sans-serif;white-space:pre-wrap;line-height:1.6">'+escapeHtml(body)+'</div><hr><p style="color:#68758a;font-size:12px">ZenvoBank Support</p>';
+  const {data,error}=await client().emails.send({from:config.resendFromEmail,to:[thread.sender_email],subject, text:body,html});
+  if(error||!data?.id) throw badRequest('email_send_failed',error?.message||'Resend could not send this reply');
+  const saved=(await query(
+    `INSERT INTO support_mail_messages(thread_id,direction,provider_email_id,from_email,to_email,subject,text_body,html_body,sent_status,staff_id)
+     VALUES($1,'outbound',$2,$3,$4,$5,$6,$7,'sent',$8) RETURNING *`,
+    [thread.id,data.id,config.resendFromEmail,thread.sender_email,subject,body,html,req.staff.id])).rows[0];
+  await query("UPDATE support_mail_threads SET status='open',last_message_at=now(),updated_at=now() WHERE id=$1",[thread.id]);
+  await audit(null,{actorType:'staff',actorId:req.staff.id,action:'support.email_replied',entityType:'support_mail_thread',entityId:thread.id,ip:req.ip,details:{resendEmailId:data.id}}).catch(()=>{});
+  res.status(201).json({message:safeMessage(saved)});
+});
+supportMailStaffRouter.patch('/threads/:id',validate(z.object({status:z.enum(['open','closed','archived'])})),async(req,res)=>{
+  if(!z.uuid().safeParse(req.params.id).success) throw notFound('Email conversation not found');
+  const result=await query('UPDATE support_mail_threads SET status=$2,updated_at=now() WHERE id=$1 RETURNING *',[req.params.id,req.validated.status]);
+  if(!result.rowCount) throw notFound('Email conversation not found');
+  res.json({thread:safeThread(result.rows[0])});
+});
