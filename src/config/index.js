@@ -27,6 +27,8 @@ export const config = {
   paymentWebhookSecret: env.PAYMENT_PROVIDER_WEBHOOK_SECRET || '',
   resendApiKey: env.RESEND_API_KEY || '',
   resendFromEmail: env.RESEND_FROM_EMAIL || '',
+  resendWebhookSecret: env.RESEND_WEBHOOK_SECRET || '',
+  supportEmailAddress: (env.SUPPORT_EMAIL_ADDRESS || '').trim().toLowerCase(),
   appBaseUrl: (env.APP_BASE_URL || 'http://localhost:3000').replace(/\/$/, ''),
 };
 
