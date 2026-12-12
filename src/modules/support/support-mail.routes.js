@@ -21,7 +21,7 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'
 const safeThread = t => ({id:t.id,sender_email:t.sender_email,sender_name:t.sender_name,subject:t.subject,status:t.status,unread_count:t.unread_count,last_message_at:t.last_message_at,last_message:t.last_message||''});
 const safeMessage = m => ({id:m.id,direction:m.direction,from_email:m.from_email,to_email:m.to_email,subject:m.subject,text_body:m.text_body,html_body:m.html_body,attachment_metadata:m.attachment_metadata,sent_status:m.sent_status,created_at:m.created_at});
 
-supportMailWebhookRouter.post('/resend', async (req,res) => {
+supportMailWebhookRouter.post('/', async (req,res) => {
   if (!config.resendWebhookSecret || !config.resendApiKey || !config.supportEmailAddress) return res.status(503).json({error:'Inbound support email is not configured'});
   try {
     const event = client().webhooks.verify({
@@ -98,7 +98,7 @@ supportMailStaffRouter.post('/threads/:id/reply',validate(z.object({message:z.st
   const body=req.validated.message;
   const subject=/^(re|fw|fwd):/i.test(thread.subject)?thread.subject:'Re: '+thread.subject;
   const html='<div style="font-family:Arial,sans-serif;white-space:pre-wrap;line-height:1.6">'+escapeHtml(body)+'</div><hr><p style="color:#68758a;font-size:12px">ZenvoBank Support</p>';
-  const {data,error}=await client().emails.send({from:config.resendFromEmail,to:[thread.sender_email],subject, text:body,html});
+  const {data,error}=await client().emails.send({from:config.resendFromEmail,to:[thread.sender_email],replyTo:config.supportEmailAddress||config.resendFromEmail,subject,text:body,html});
   if(error||!data?.id) throw badRequest('email_send_failed',error?.message||'Resend could not send this reply');
   const saved=(await query(
     `INSERT INTO support_mail_messages(thread_id,direction,provider_email_id,from_email,to_email,subject,text_body,html_body,sent_status,staff_id)
@@ -117,7 +117,7 @@ supportMailStaffRouter.post('/send',validate(z.object({
   const to=req.validated.to.toLowerCase(),subject=req.validated.subject,body=req.validated.message;
   const normalized=normalizeSubject(subject);
   const html='<div style="font-family:Arial,sans-serif;white-space:pre-wrap;line-height:1.6">'+escapeHtml(body)+'</div><hr><p style="color:#68758a;font-size:12px">ZenvoBank Support</p>';
-  const {data,error}=await client().emails.send({from:config.resendFromEmail,to:[to],subject,text:body,html});
+  const {data,error}=await client().emails.send({from:config.resendFromEmail,to:[to],replyTo:config.supportEmailAddress||config.resendFromEmail,subject,text:body,html});
   if(error||!data?.id) throw badRequest('email_send_failed',error?.message||'Resend could not send this email');
   const thread=await withTx(async db=>{
     const t=(await db.query(
