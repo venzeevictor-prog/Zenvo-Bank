@@ -70,8 +70,20 @@ supportMailWebhookRouter.post('/', async (req,res) => {
     const meta = event.data || {};
     if (!meta.email_id) return res.status(400).json({error:'Resend email.received event is missing email_id'});
 
-    const {data:mail,error} = await client().emails.receiving.get(meta.email_id);
-    if (error || !mail) throw new Error(error?.message || 'Unable to retrieve received email');
+    // Use Resend's Receiving REST endpoint directly. The installed resend@6.0.1
+    // SDK predates reliable support for emails.receiving.get(), which can fail
+    // after webhook verification even though the API key and email ID are valid.
+    const receivingResponse = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(meta.email_id)}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${config.resendApiKey}`, Accept: 'application/json' }
+    });
+    const receivingPayload = await receivingResponse.json().catch(() => null);
+    if (!receivingResponse.ok) {
+      const detail = receivingPayload?.message || receivingPayload?.error?.message || receivingResponse.statusText;
+      throw new Error(`Resend Receiving API failed (${receivingResponse.status}): ${String(detail || 'Unknown error').slice(0, 500)}`);
+    }
+    const mail = receivingPayload?.data || receivingPayload;
+    if (!mail || typeof mail !== 'object') throw new Error('Resend Receiving API returned an empty email response');
     const from = parseAddress(mail.from || meta.from);
     const subject = String(mail.subject || meta.subject || '(No subject)').slice(0,500);
     const normalized = normalizeSubject(subject);
