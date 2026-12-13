@@ -26,8 +26,8 @@ supportMailWebhookRouter.post('/', async (req,res) => {
   try {
     const event = client().webhooks.verify({
       payload: req.rawBody?.toString('utf8') || '',
-      headers: {'svix-id':req.get('svix-id'),'svix-timestamp':req.get('svix-timestamp'),'svix-signature':req.get('svix-signature')},
-      secret: config.resendWebhookSecret
+      headers: {id:req.get('svix-id'),timestamp:req.get('svix-timestamp'),signature:req.get('svix-signature')},
+      webhookSecret: config.resendWebhookSecret
     });
     if (event.type !== 'email.received') return res.status(200).json({received:true});
     const meta = event.data || {};
