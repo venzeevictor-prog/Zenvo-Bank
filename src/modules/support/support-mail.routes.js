@@ -123,8 +123,8 @@ supportMailWebhookRouter.post('/', async (req,res) => {
     ];
     const recipients = [...new Set(recipientValues.map(value => parseAddress(value).email).filter(Boolean))];
     const to = recipients.join(', ') || config.supportEmailAddress || config.resendFromEmail;
-    const textBody = String(mail.text || '').slice(0,100000);
-    const htmlBody = String(mail.html || '').slice(0,200000);
+    const textBody = String(mail.text || mail.text_body || '').slice(0,100000);
+    const htmlBody = String(mail.html || mail.html_body || '').slice(0,200000);
     const attachments = Array.isArray(meta.attachments) ? meta.attachments : [];
     await withTx(async db => {
       const duplicate=(await db.query('SELECT 1 FROM support_mail_messages WHERE provider_email_id=$1',[meta.email_id])).rowCount;
@@ -148,7 +148,7 @@ supportMailWebhookRouter.post('/', async (req,res) => {
   }
 });
 
-supportMailStaffRouter.use(requireStaff, requirePermission('support.respond'));
+supportMailStaffRouter.use(requireStaff, (req, res, next) => {\n  // Super Admin and Operations Admin have full operational access, including the support mailbox.\n  if (req.staff.roleCodes?.has('super_admin') || req.staff.roleCodes?.has('operations_admin') || req.staff.permissions?.has('support.respond')) return next();\n  return next(forbidden('You do not have permission to access the support mailbox'));\n});
 supportMailStaffRouter.get('/threads', validate(z.object({
   folder:z.enum(['inbox','sent','archived']).default('inbox'),
   q:z.string().trim().max(120).optional(),
