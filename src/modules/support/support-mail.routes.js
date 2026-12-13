@@ -22,8 +22,7 @@ const parseAddress = value => {
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const renderSupportEmail = ({ subject, message, recipient }) => {
   const safeSubject = escapeHtml(subject);
-  const safeMessage = escapeHtml(message).replace(/\r?
-/g, '<br>');
+  const safeMessage = escapeHtml(message).replace(/\r?\n/g, '<br>')
   const safeRecipient = escapeHtml(recipient);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${safeSubject}</title></head>
