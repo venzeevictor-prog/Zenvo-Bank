@@ -7,13 +7,13 @@ function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');se
 function date(s){try{return new Date(s).toLocaleString()}catch{return ''}}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function emailBody(value){
- const raw=String(value??'').replace(/\\r\\n?/g,'\\n').trim();
+ const raw=String(value??'').replace(/\r\n?/g,'\n').trim();
  if(!raw)return '<p class="email-empty-body">This message has no plain-text content.</p>';
- return raw.split(/\\n{2,}/).map(part=>{
-  const linked=esc(part).replace(/(https?:\\/\\/[^\\s<]+)/g,url=>{
+ return raw.split(/\n{2,}/).map(part=>{
+  const linked=esc(part).replace(/(https?:\/\/[^\s<]+)/g,url=>{
    const clean=url.replace(/[),.!?;:]+$/,'');const tail=url.slice(clean.length);
    return '<a href="'+clean+'" target="_blank" rel="noopener noreferrer">'+clean+'</a>'+tail;
-  }).replace(/\\n/g,'<br>');
+  }).replace(/\n/g,'<br>');
   return '<p>'+linked+'</p>';
  }).join('');
 }
