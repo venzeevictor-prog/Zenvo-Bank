@@ -22,7 +22,8 @@ const parseAddress = value => {
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const renderSupportEmail = ({ subject, message, recipient }) => {
   const safeSubject = escapeHtml(subject);
-  const safeMessage = escapeHtml(message).replace(/\r?\n/g, '<br>');
+  const safeMessage = escapeHtml(message).replace(/\r?
+/g, '<br>');
   const safeRecipient = escapeHtml(recipient);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${safeSubject}</title></head>
@@ -148,7 +149,11 @@ supportMailWebhookRouter.post('/', async (req,res) => {
   }
 });
 
-supportMailStaffRouter.use(requireStaff, (req, res, next) => {\n  // Super Admin and Operations Admin have full operational access, including the support mailbox.\n  if (req.staff.roleCodes?.has('super_admin') || req.staff.roleCodes?.has('operations_admin') || req.staff.permissions?.has('support.respond')) return next();\n  return next(forbidden('You do not have permission to access the support mailbox'));\n});
+supportMailStaffRouter.use(requireStaff, (req, res, next) => {
+  // Super Admin and Operations Admin have full operational access, including the support mailbox.
+  if (req.staff.roleCodes?.has('super_admin') || req.staff.roleCodes?.has('operations_admin') || req.staff.permissions?.has('support.respond')) return next();
+  return next(forbidden('You do not have permission to access the support mailbox'));
+});
 supportMailStaffRouter.get('/threads', validate(z.object({
   folder:z.enum(['inbox','sent','archived']).default('inbox'),
   q:z.string().trim().max(120).optional(),
