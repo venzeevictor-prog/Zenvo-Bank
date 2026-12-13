@@ -761,3 +761,23 @@ input,select,textarea,button{max-width:100%}
 
 /* Debit amounts are consistently red in customer transaction history, including dark mode. */
 .table td.debit{color:#dc3545!important}
+
+
+/* Premium customer sign-in verification */
+.customer-otp{gap:14px}
+.otp-symbol{width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:linear-gradient(145deg,#edf2ff,#f7f9ff);color:#3265df;font-size:25px;box-shadow:inset 0 0 0 1px #e2eaff}
+.otp-heading{margin:4px 0 7px}
+.otp-eyebrow{font-size:9px;letter-spacing:1.6px;font-weight:850;color:#5276d2}
+.otp-heading h3{font-size:29px;letter-spacing:-1.1px;color:#17233d;margin:9px 0}
+.otp-heading p{font-size:12px;line-height:1.8;color:#8993a6;margin:0}
+.otp-label{font-size:11px!important;font-weight:800!important;color:#46536d!important;margin-top:8px}
+.customer-otp .otp-code-input{height:66px;text-align:center;padding:0 12px;border:1px solid #dfe6f3;border-radius:13px;background:#f9faff;color:#1b3470;font-size:27px;font-weight:800;letter-spacing:12px;font-variant-numeric:tabular-nums}
+.customer-otp .otp-code-input:focus{border-color:#6e91ec;background:#fff;box-shadow:0 0 0 4px #eaf0ff}
+.customer-otp .otp-code-input::placeholder{color:#c3cce0;letter-spacing:9px}
+.otp-expiry{font-size:10px;color:#9aa4b6;margin:-5px 0 2px}
+.customer-otp .otp-submit{min-height:52px;border-radius:12px;box-shadow:0 8px 18px #3265df25}
+.otp-resend-row{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap;color:#929bad;font-size:11px;margin-top:4px}
+.otp-resend-row .text-btn{margin:0;padding:5px}
+.otp-back{justify-self:center;border:0;background:transparent;color:#7c879b;font-size:11px;font-weight:700;padding:8px;margin-top:2px}
+@media(max-width:760px){.auth{grid-template-columns:1fr}.brand-panel{display:none}.auth-panel{min-height:100vh;padding:20px 22px 28px}.auth-top{justify-content:space-between}.mobile-brand{display:flex;font-size:20px}.auth-card{max-width:440px;padding:30px 0;margin:auto}.customer-otp .otp-code-input{height:62px;font-size:25px;letter-spacing:10px}}
+@media(max-width:380px){.auth-panel{padding-left:17px;padding-right:17px}.otp-heading h3{font-size:26px}.customer-otp .otp-code-input{letter-spacing:8px}}
