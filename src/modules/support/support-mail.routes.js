@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { logger } from '../../services/logger.js';
 import { z } from 'zod';
 import { Resend } from 'resend';
 import { query, withTx } from '../../database/pool.js';
@@ -22,17 +24,54 @@ const safeThread = t => ({id:t.id,sender_email:t.sender_email,sender_name:t.send
 const safeMessage = m => ({id:m.id,direction:m.direction,from_email:m.from_email,to_email:m.to_email,subject:m.subject,text_body:m.text_body,html_body:m.html_body,attachment_metadata:m.attachment_metadata,sent_status:m.sent_status,created_at:m.created_at});
 
 supportMailWebhookRouter.post('/', async (req,res) => {
-  if (!config.resendWebhookSecret || !config.resendApiKey || !config.supportEmailAddress) return res.status(503).json({error:'Inbound support email is not configured'});
+  if (!config.resendWebhookSecret || !config.resendApiKey || !config.supportEmailAddress) {
+    return res.status(503).json({error:'Inbound support email is not configured'});
+  }
+
+  // Verify Svix against the exact bytes captured by express.json's verify hook.
+  // This avoids SDK-version differences and never verifies re-serialized JSON.
+  const payload = req.rawBody?.toString('utf8');
+  const id = req.get('svix-id') || '';
+  const timestamp = req.get('svix-timestamp') || '';
+  const signature = req.get('svix-signature') || '';
+  if (!payload || !id || !timestamp || !signature) {
+    return res.status(400).json({error:'Missing raw webhook body or Svix signature headers'});
+  }
+
+  const timestampNumber = Number(timestamp);
+  if (!Number.isFinite(timestampNumber) || Math.abs(Date.now() / 1000 - timestampNumber) > 300) {
+    return res.status(401).json({error:'Webhook signature timestamp is invalid or expired'});
+  }
+
+  let event;
   try {
-    const event = client().webhooks.verify({
-      payload: req.rawBody?.toString('utf8') || '',
-      headers: {id:req.get('svix-id'),timestamp:req.get('svix-timestamp'),signature:req.get('svix-signature')},
-      webhookSecret: config.resendWebhookSecret
+    const encodedSecret = config.resendWebhookSecret.replace(/^whsec_/, '');
+    const key = Buffer.from(encodedSecret, 'base64');
+    const expected = createHmac('sha256', key).update(`${id}.${timestamp}.${payload}`).digest('base64');
+    const valid = signature.split(' ').some(entry => {
+      const [version, supplied] = entry.split(',');
+      if (version !== 'v1' || !supplied) return false;
+      const actualBuffer = Buffer.from(supplied);
+      const expectedBuffer = Buffer.from(expected);
+      return actualBuffer.length === expectedBuffer.length && timingSafeEqual(actualBuffer, expectedBuffer);
     });
-    if (event.type !== 'email.received') return res.status(200).json({received:true});
+    if (!valid) return res.status(401).json({error:'Webhook signature verification failed'});
+    event = JSON.parse(payload);
+    if (!event || typeof event.type !== 'string' || !event.data) {
+      return res.status(400).json({error:'Invalid Resend webhook payload'});
+    }
+  } catch (error) {
+    logger.warn({err:error}, 'Resend webhook signature or payload validation failed');
+    return res.status(400).json({error:'Invalid Resend webhook payload or signature'});
+  }
+
+  if (event.type !== 'email.received') return res.status(200).json({received:true});
+  try {
     const meta = event.data || {};
-    const recipients = (meta.to || []).map(x => parseAddress(x).email);
+    const recipients = (Array.isArray(meta.to) ? meta.to : [meta.to]).filter(Boolean).map(x => parseAddress(x).email);
     if (!recipients.includes(config.supportEmailAddress.toLowerCase())) return res.status(200).json({ignored:true});
+    if (!meta.email_id) return res.status(400).json({error:'Resend email.received event is missing email_id'});
+
     const {data:mail,error} = await client().emails.receiving.get(meta.email_id);
     if (error || !mail) throw new Error(error?.message || 'Unable to retrieve received email');
     const from = parseAddress(mail.from || meta.from);
@@ -59,7 +98,8 @@ supportMailWebhookRouter.post('/', async (req,res) => {
     });
     return res.status(200).json({received:true});
   } catch (error) {
-    return res.status(400).json({error:'Invalid or unprocessable Resend webhook'});
+    logger.error({err:error, eventType:event.type, emailId:event.data?.email_id}, 'Failed to process verified Resend inbound email');
+    return res.status(500).json({error:'Verified webhook received but inbound email could not be processed'});
   }
 });
 
