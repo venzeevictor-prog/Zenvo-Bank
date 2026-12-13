@@ -395,10 +395,12 @@ document.addEventListener('click',event=>{
 });
 
 $('#login').addEventListener('submit',async e=>{e.preventDefault();let f=e.currentTarget,b=$('button[type=submit]',f),data=Object.fromEntries(new FormData(f));busy(b,true,'Signing in…');try{await login(data)}catch(err){toast(err.message,'error')}finally{busy(b,false)}});
-$('#login-otp').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,button=$('button[type=submit]',form);busy(button,true,'Verifying…');try{await verifyCustomerLoginOtp(Object.fromEntries(new FormData(form)))}catch(err){toast(err.message,'error')}finally{busy(button,false)}});
-$('#resend-otp').addEventListener('click',async e=>{const button=e.currentTarget;if(!S.loginChallenge){toast('Sign in again to request a new code.','error');return}busy(button,true,'Sending…');try{await api('/auth/login/otp/resend',{method:'POST',body:JSON.stringify({challengeId:S.loginChallenge})});toast('A new verification code has been sent.','success')}catch(err){toast(err.message,'error')}finally{busy(button,false)}});
-$('#back-to-login').addEventListener('click',()=>{S.loginChallenge=null;$('#login-otp').reset();authScreen('login')});
-$('#customer-login-code').addEventListener('input',e=>{e.currentTarget.value=e.currentTarget.value.replace(/\D/g,'').slice(0,6)});
+if(S.mode==='customer'){
+  $('#login-otp')?.addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,button=$('button[type=submit]',form);busy(button,true,'Verifying…');try{await verifyCustomerLoginOtp(Object.fromEntries(new FormData(form)))}catch(err){toast(err.message,'error')}finally{busy(button,false)}});
+  $('#resend-otp')?.addEventListener('click',async e=>{const button=e.currentTarget;if(!S.loginChallenge){toast('Sign in again to request a new code.','error');return}busy(button,true,'Sending…');try{await api('/auth/login/otp/resend',{method:'POST',body:JSON.stringify({challengeId:S.loginChallenge})});toast('A new verification code has been sent.','success')}catch(err){toast(err.message,'error')}finally{busy(button,false)}});
+  $('#back-to-login')?.addEventListener('click',()=>{S.loginChallenge=null;$('#login-otp').reset();authScreen('login')});
+  $('#customer-login-code')?.addEventListener('input',e=>{e.currentTarget.value=e.currentTarget.value.replace(/\D/g,'').slice(0,6)});
+}
 $('#forgot-link').addEventListener('click',()=>authScreen('forgot'));
 $('#forgot-password').addEventListener('submit',async e=>{e.preventDefault();let f=e.currentTarget,b=$('button[type=submit]',f);busy(b,true,'Requesting…');try{let r=await api('/auth/password/forgot',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(f)))});if(r.devResetToken){$('#reset-password [name=token]').value=r.devResetToken;toast('Development reset token generated.','success');authScreen('reset')}else{toast(r.message,'success');f.reset()}}catch(err){toast(err.message,'error')}finally{busy(b,false)}});
 $('#reset-password').addEventListener('submit',async e=>{e.preventDefault();let f=e.currentTarget,b=$('button[type=submit]',f);busy(b,true,'Updating…');try{await api('/auth/password/reset',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(f)))});toast('Password updated. Sign in with your new password.','success');f.reset();authScreen('login')}catch(err){toast(err.message,'error')}finally{busy(b,false)}});
