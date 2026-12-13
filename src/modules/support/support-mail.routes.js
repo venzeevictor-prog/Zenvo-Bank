@@ -20,6 +20,36 @@ const parseAddress = value => {
   return { name: match?.[1]?.replace(/^["']|["']$/g, '').trim() || null, email: (match?.[2] || raw).trim().toLowerCase() };
 };
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const renderSupportEmail = ({ subject, message, recipient }) => {
+  const safeSubject = escapeHtml(subject);
+  const safeMessage = escapeHtml(message).replace(/\\r?\\n/g, '<br>');
+  const safeRecipient = escapeHtml(recipient);
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${safeSubject}</title></head>
+<body style="margin:0;padding:32px 12px;background:#f2f5fa;font-family:Arial,Helvetica,sans-serif;color:#17243b;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:640px;background:#ffffff;border:1px solid #e5eaf2;border-radius:18px;overflow:hidden;">
+<tr><td style="padding:25px 34px;background:#10264a;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+<td style="font-size:23px;letter-spacing:-.7px;font-weight:700;color:#ffffff;">zenvo<span style="color:#8fb5ff;">bank</span></td>
+<td align="right" style="font-size:10px;letter-spacing:1.6px;font-weight:700;color:#c5d5ef;">OFFICIAL CORRESPONDENCE</td>
+</tr></table></td></tr>
+<tr><td style="height:4px;background:#c7a86a;font-size:0;line-height:0;">&nbsp;</td></tr>
+<tr><td style="padding:36px 34px 30px;">
+<div style="display:inline-block;padding:7px 11px;border-radius:20px;background:#edf3ff;color:#2453a6;font-size:10px;letter-spacing:1.2px;font-weight:700;">ZENVO BANK SUPPORT</div>
+<h1 style="margin:19px 0 10px;font-size:25px;line-height:1.3;letter-spacing:-.5px;color:#142747;">${safeSubject}</h1>
+<p style="margin:0 0 25px;color:#738198;font-size:13px;line-height:1.6;">A message from the ZenvoBank Support team</p>
+<div style="border:1px solid #e8edf4;border-radius:12px;padding:24px;background:#fbfcfe;color:#29384f;font-size:15px;line-height:1.8;overflow-wrap:anywhere;">${safeMessage}</div>
+<p style="margin:24px 0 0;color:#52627a;font-size:13px;line-height:1.7;">If you need further assistance, simply reply to this email and our support team will be glad to help.</p>
+</td></tr>
+<tr><td style="padding:22px 34px;background:#f7f9fc;border-top:1px solid #e8edf4;">
+<p style="margin:0 0 8px;color:#203553;font-size:12px;font-weight:700;">ZenvoBank · Support</p>
+<p style="margin:0;color:#7a8799;font-size:11px;line-height:1.7;">This email was sent to ${safeRecipient}. For your security, never share your password, PIN or one-time verification code by email.</p>
+<p style="margin:15px 0 0;color:#9aa5b4;font-size:10px;">© ${new Date().getFullYear()} ZenvoBank. All rights reserved.</p>
+</td></tr></table>
+<p style="margin:17px 0 0;text-align:center;color:#9aa5b4;font-size:10px;">A more personal way to bank.</p>
+</td></tr></table></body></html>`;
+};
 const safeThread = t => ({id:t.id,sender_email:t.sender_email,sender_name:t.sender_name,subject:t.subject,status:t.status,unread_count:t.unread_count,last_message_at:t.last_message_at,last_message:t.last_message||''});
 const safeMessage = m => ({id:m.id,direction:m.direction,from_email:m.from_email,to_email:m.to_email,subject:m.subject,text_body:m.text_body,html_body:m.html_body,attachment_metadata:m.attachment_metadata,sent_status:m.sent_status,created_at:m.created_at});
 
@@ -152,7 +182,7 @@ supportMailStaffRouter.post('/threads/:id/reply',validate(z.object({message:z.st
   if(!config.resendApiKey||!config.resendFromEmail) throw badRequest('email_not_configured','Resend sending is not configured');
   const body=req.validated.message;
   const subject=/^(re|fw|fwd):/i.test(thread.subject)?thread.subject:'Re: '+thread.subject;
-  const html='<div style="font-family:Arial,sans-serif;white-space:pre-wrap;line-height:1.6">'+escapeHtml(body)+'</div><hr><p style="color:#68758a;font-size:12px">ZenvoBank Support</p>';
+  const html=renderSupportEmail({subject, message:body, recipient:thread.sender_email});
   const {data,error}=await client().emails.send({from:config.resendFromEmail,to:[thread.sender_email],replyTo:config.supportEmailAddress||config.resendFromEmail,subject,text:body,html});
   if(error||!data?.id) throw badRequest('email_send_failed',error?.message||'Resend could not send this reply');
   const saved=(await query(
@@ -171,7 +201,7 @@ supportMailStaffRouter.post('/send',validate(z.object({
   if(!config.resendApiKey||!config.resendFromEmail) throw badRequest('email_not_configured','Resend sending is not configured');
   const to=req.validated.to.toLowerCase(),subject=req.validated.subject,body=req.validated.message;
   const normalized=normalizeSubject(subject);
-  const html='<div style="font-family:Arial,sans-serif;white-space:pre-wrap;line-height:1.6">'+escapeHtml(body)+'</div><hr><p style="color:#68758a;font-size:12px">ZenvoBank Support</p>';
+  const html=renderSupportEmail({subject, message:body, recipient:to});
   const {data,error}=await client().emails.send({from:config.resendFromEmail,to:[to],replyTo:config.supportEmailAddress||config.resendFromEmail,subject,text:body,html});
   if(error||!data?.id) throw badRequest('email_send_failed',error?.message||'Resend could not send this email');
   const thread=await withTx(async db=>{
