@@ -37,8 +37,10 @@ export function createApp() {
     catch { res.status(503).json({ status: 'unavailable' }); }
   });
 
-  app.use('/api/v1/webhooks', paymentWebhooksRouter); // Public endpoint; authenticity is enforced by provider signature.
+  // Register the specific Resend inbound route before the generic payment-provider route.
+  // Otherwise POST /api/v1/webhooks/resend is consumed as provider='resend'.
   app.use('/api/v1/webhooks/resend', supportMailWebhookRouter);
+  app.use('/api/v1/webhooks', paymentWebhooksRouter); // Public endpoint; authenticity is enforced by provider signature.
   app.use('/api/v1', depositCustomerRouter);
   app.use('/api/v1', publicRouter);
   app.use('/api/v1/auth', customerAuthRouter);
