@@ -24,7 +24,7 @@ const safeThread = t => ({id:t.id,sender_email:t.sender_email,sender_name:t.send
 const safeMessage = m => ({id:m.id,direction:m.direction,from_email:m.from_email,to_email:m.to_email,subject:m.subject,text_body:m.text_body,html_body:m.html_body,attachment_metadata:m.attachment_metadata,sent_status:m.sent_status,created_at:m.created_at});
 
 supportMailWebhookRouter.post('/', async (req,res) => {
-  if (!config.resendWebhookSecret || !config.resendApiKey || !config.supportEmailAddress) {
+  if (!config.resendWebhookSecret || !config.resendApiKey) {
     return res.status(503).json({error:'Inbound support email is not configured'});
   }
 
@@ -68,8 +68,6 @@ supportMailWebhookRouter.post('/', async (req,res) => {
   if (event.type !== 'email.received') return res.status(200).json({received:true});
   try {
     const meta = event.data || {};
-    const recipients = (Array.isArray(meta.to) ? meta.to : [meta.to]).filter(Boolean).map(x => parseAddress(x).email);
-    if (!recipients.includes(config.supportEmailAddress.toLowerCase())) return res.status(200).json({ignored:true});
     if (!meta.email_id) return res.status(400).json({error:'Resend email.received event is missing email_id'});
 
     const {data:mail,error} = await client().emails.receiving.get(meta.email_id);
@@ -77,7 +75,12 @@ supportMailWebhookRouter.post('/', async (req,res) => {
     const from = parseAddress(mail.from || meta.from);
     const subject = String(mail.subject || meta.subject || '(No subject)').slice(0,500);
     const normalized = normalizeSubject(subject);
-    const to = config.supportEmailAddress.toLowerCase();
+    const recipientValues = [
+      ...(Array.isArray(mail.to) ? mail.to : mail.to ? [mail.to] : []),
+      ...(Array.isArray(meta.to) ? meta.to : meta.to ? [meta.to] : [])
+    ];
+    const recipients = [...new Set(recipientValues.map(value => parseAddress(value).email).filter(Boolean))];
+    const to = recipients.join(', ') || config.supportEmailAddress || config.resendFromEmail;
     const textBody = String(mail.text || '').slice(0,100000);
     const htmlBody = String(mail.html || '').slice(0,200000);
     const attachments = Array.isArray(meta.attachments) ? meta.attachments : [];
