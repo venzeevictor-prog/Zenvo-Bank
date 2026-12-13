@@ -123,9 +123,8 @@ export async function loginCustomer({ email, password }, ip, ua) {
     return { supportOnly:true, suspensionReason, user:{id:user.id,email:user.email,status:user.status,suspensionReason}, session };
   }
   if (user.status !== 'active' && user.status !== 'pending_verification') throw unauthorized('This account is unavailable. Contact support for assistance.');
-  const session = await createSession('customer', user.id, ip, ua, config.sessionTtlHours);
-  await query("INSERT INTO audit_logs (actor_type, actor_id, action, ip) VALUES ('customer',$1,'customer.login',$2)", [user.id, ip]);
-  return { user: { id: user.id, email: user.email, status: user.status, must_change_password: Boolean(user.must_change_password) }, session };
+  await query("INSERT INTO audit_logs (actor_type, actor_id, action, ip) VALUES ('customer',$1,'customer.login_password_verified',$2)", [user.id, ip]);
+  return { user: { id: user.id, email: user.email, status: user.status, must_change_password: Boolean(user.must_change_password) } };
 }
 
 export async function loginStaff({ email, password }, ip, ua) {
